@@ -19,6 +19,18 @@ Built by Matthew Gleason with Claude.
 <img src="docs/img/tdeck-map.png" width="320" alt="T-Deck map with ping result">
 </p>
 
+<p>
+<img src="docs/img/tdeck-contact-page.png" width="320" alt="A contact page on the T-Deck">
+<img src="docs/img/tdeck-repeater-neighbors.png" width="320" alt="Repeater neighbors with distance">
+<img src="docs/img/tdeck-tools.png" width="320" alt="Tools with the phone pairing PIN">
+</p>
+<p>
+<img src="docs/img/app-contacts.png" width="240" alt="App: Contacts">
+<img src="docs/img/app-add-contact.png" width="240" alt="App: add a contact">
+<img src="docs/img/app-tools.png" width="240" alt="App: Tools">
+<img src="docs/img/tdeck-theme-desert.png" width="320" alt="Desert theme">
+</p>
+
 ---
 
 ## 👉 Start here
