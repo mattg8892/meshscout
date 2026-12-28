@@ -1884,12 +1884,19 @@ void MMView::drawTools() {
   if (MESHMAP_BUILD) snprintf(sub[9], sizeof(sub[9]), "Build %d", MESHMAP_BUILD); else strcpy(sub[9], "Test build");
   const int x = 5;
   if (PORTRAIT) {
-    const int rh = 26, cw = W - 10, y = 27;
+    const int rh = 23, cw = W - 10, y = 27;
+    { // last row: the phone pairing PIN, always in view
+      const int yy = y + 10 * rh;
+      rect(x, yy, cw, rh - 1, SECOND, LINE, 4);
+      char pin[16]; snprintf(pin, sizeof(pin), "%06u", (unsigned)m.blePin);
+      txt(x + 8, yy + rh / 2, "Phone pairing PIN", F14B, TXT, 0);
+      txt(x + cw - 6, yy + rh / 2, m.blePin ? pin : "none", F16B, ACC, 2);
+    }
     for (int i = 0; i < 10; i++) {
       int yy = y + i * rh; bool off = i == 5 && !m.dualBoot;
       rect(x, yy, cw, rh - 1, CARD, LINE, 4);
-      icon(ics[i], x + 7, yy + 4, off ? DIM : ACC);
-      txt(x + 30, yy + rh / 2, names[i], F16B, off ? DIM : TXT, 0, 125);
+      icon(ics[i], x + 7, yy + 3, off ? DIM : ACC);
+      txt(x + 30, yy + rh / 2, names[i], F14B, off ? DIM : TXT, 0, 125);
       txt(x + cw - 6, yy + rh / 2, sub[i], F11, DIM, 2, cw - 160);
       hit(H_TOOL, i, x, yy, cw, rh - 1);
     }
@@ -1904,12 +1911,17 @@ void MMView::drawTools() {
       txt(xx + cw / 2, yy + 38, sub[i], F11, DIM, 1, cw - 6);
       hit(H_TOOL, i, xx, yy, cw, rh);
     }
-    const int ay = y + 3 * (rh + 4), aw = W - 10;
-    rect(x, ay, aw, TABY - 3 - ay, CARD, LINE, 6);
-    icon("info", x + 7, ay + (TABY - 3 - ay) / 2 - 8, ACC);
-    txt(x + 30, ay + (TABY - 3 - ay) / 2, "About", F14B, TXT, 0);
-    txt(x + aw - 7, ay + (TABY - 3 - ay) / 2, sub[9], F11, DIM, 2);
-    hit(H_TOOL, 9, x, ay, aw, TABY - 3 - ay);
+    // under the tiles: the phone pairing PIN (always in view) and About
+    const int ay = y + 3 * (rh + 4), ah = TABY - 3 - ay, hw = (W - 10 - gap) / 2, mid = ay + ah / 2;
+    rect(x, ay, hw, ah, CARD, LINE, 6);
+    char pin[16]; snprintf(pin, sizeof(pin), "%06u", (unsigned)m.blePin);
+    txt(x + 8, mid, "Phone PIN", F12, DIM, 0);
+    txt(x + hw - 8, mid, m.blePin ? pin : "none", F16B, ACC, 2);
+    rect(x + hw + gap, ay, W - 10 - hw - gap, ah, CARD, LINE, 6);
+    icon("info", x + hw + gap + 7, mid - 8, ACC);
+    txt(x + hw + gap + 28, mid, "About", F14B, TXT, 0);
+    txt(W - 5 - 7, mid, sub[9], F11, DIM, 2);
+    hit(H_TOOL, 9, x + hw + gap, ay, W - 10 - hw - gap, ah);
   }
 }
 
