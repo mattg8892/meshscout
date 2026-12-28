@@ -3373,7 +3373,7 @@ try { applyTheme(localStorage.getItem('msTheme') || 'default'); } catch (e) { ap
 
 // ---- tools ----
 function renderTools() {
-  if ($('#toolVer')) $('#toolVer').textContent = __BUILD__ ? 'Build ' + __BUILD__ : 'Test build';
+  if ($('#toolVer')) $('#toolVer').textContent = __BUILD__ ? 'v1.' + __BUILD__ : 'Test build';
   if ($('#toolRadioSub')) $('#toolRadioSub').textContent = radio.connected ? ((radio.self && radio.self.name) || 'Connected') : 'Not connected';
 }
 $('#toolGrid').onclick = e => {
@@ -3522,7 +3522,7 @@ setInterval(drawTraffic, 250);
 // About: build number, the radio it's talking to, credits
 function openAbout() {
   showTab('about');
-  $('#aboutVer').textContent = (__BUILD__ ? 'Build ' + __BUILD__ : 'Test build') + ' · version ' + __VERSION__;
+  $('#aboutVer').textContent = __BUILD__ ? 'v1.' + __BUILD__ : 'Test build';
   const rows = [];
   if (radio.connected) {
     rows.push(['Radio', esc((radio.self && radio.self.name) || 'Connected')]);

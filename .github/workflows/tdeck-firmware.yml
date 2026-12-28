@@ -41,22 +41,26 @@ jobs:
           B=MeshCore/.pio/build/LilyGo_TDeck_meshmap_ui
           APP0=$(find ~/.platformio/packages -name boot_app0.bin | head -1)
           echo "boot_app0: $APP0"
-          python3 -m esptool --chip esp32s3 merge_bin -o out/TDeck-meshcore-b${{ github.run_number }}-FULL-erase-0x0.bin \
+          python3 -m esptool --chip esp32s3 merge_bin -o out/TDeck-MeshCore-only-v1.${{ github.run_number }}-FULL-install-erase-first-0x0.bin \
             --flash_mode dio --flash_freq 80m --flash_size 16MB \
             0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $APP0 0x10000 $B/firmware.bin
-          cp $B/firmware.bin out/TDeck-meshcore-b${{ github.run_number }}-UPDATE-0x10000.bin
-          cp $B/firmware.elf out/TDeck-meshcore-b${{ github.run_number }}-debug.elf   # for decoding crash backtraces
+          cp $B/firmware.bin out/TDeck-MeshCore-only-v1.${{ github.run_number }}-UPDATE-only-0x10000.bin
+          cp $B/firmware.elf out/TDeck-MeshCore-only-v1.${{ github.run_number }}-debug.elf   # for decoding crash backtraces
           ls -la out
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: tdeck-b${{ github.run_number }}
-          name: T-Deck firmware (MeshCore only) - build ${{ github.run_number }}
+          tag_name: tdeck-meshcore-v1.${{ github.run_number }}
+          name: T-Deck MeshCore only v1.${{ github.run_number }}
           prerelease: false
-          make_latest: false     # "Latest" stays the phone app
+          make_latest: false
           body: |
-            MeshCore companion radio with Meshscout's own screen, for the LilyGO T-Deck / T-Deck Plus.
-            FIRST INSTALL: erase, then flash TDeck-meshcore-b${{ github.run_number }}-FULL-erase-0x0.bin at 0x0.
-            UPDATE (keeps settings and contacts): flash TDeck-meshcore-b${{ github.run_number }}-UPDATE-0x10000.bin at 0x10000, no erase.
-            Download mode: hold the trackball down while plugging in USB.
-            Step-by-step guide: https://github.com/mattg8892/meshscout/blob/main/docs/flashing.md
+            LilyGO T-Deck / T-Deck Plus: MeshCore with Meshscout's screen, no Meshtastic. (Most people want the dual boot release instead.)
+            WHICH FILE DO I NEED?
+              * Already running Meshscout MeshCore-only on this T-Deck?  ->  TDeck-MeshCore-only-v1.${{ github.run_number }}-UPDATE-only-0x10000.bin
+                  Flash it at address 0x10000. Do NOT erase. Keeps your settings and contacts.
+              * First time, or coming from anything else?  ->  TDeck-MeshCore-only-v1.${{ github.run_number }}-FULL-install-erase-first-0x0.bin
+                  Click "Erase Flash" first, then flash it at address 0x0. This wipes the radio.
+            HOW: download mode = hold the trackball while plugging in USB. Flash with https://espressif.github.io/esptool-js/ in Chrome or Edge.
+            Guide: https://github.com/mattg8892/meshscout/blob/main/docs/flashing.md
+            What changed: https://github.com/mattg8892/meshscout/blob/main/CHANGELOG.md
           files: out/*

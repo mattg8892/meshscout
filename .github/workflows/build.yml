@@ -51,7 +51,7 @@ jobs:
           ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK
-        run: cp android/app/build/outputs/apk/release/app-release.apk "Meshscout-b${{ github.run_number }}.apk"
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Meshscout-App-v1.${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -61,12 +61,12 @@ jobs:
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: app-b${{ github.run_number }}
-          name: Meshscout app - build ${{ github.run_number }}
+          tag_name: app-v1.${{ github.run_number }}
+          name: Meshscout app v1.${{ github.run_number }}
           body: |
-            Android app. Download Meshscout-b${{ github.run_number }}.apk on your phone and open it to install (allow installs from your browser if Android asks). Newer builds install over older ones.
+            Android app. On your phone, tap Meshscout-App-v1.${{ github.run_number }}.apk to download it, then open it to install (allow installs from your browser if Android asks). Newer versions install over older ones; your data stays.
             Change: ${{ github.event.head_commit.message }}
-            Setup guide: https://github.com/mattg8892/meshscout#readme
+            Setup guide: https://github.com/mattg8892/meshscout/blob/main/docs/app.md   What changed: https://github.com/mattg8892/meshscout/blob/main/CHANGELOG.md
           files: Meshscout*.apk
           make_latest: true
           draft: false

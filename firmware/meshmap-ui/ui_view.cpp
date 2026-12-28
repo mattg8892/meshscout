@@ -1881,7 +1881,7 @@ void MMView::drawTools() {
   strcpy(sub[6], usa ? "USA/Canada" : "Custom");
   strcpy(sub[7], PORTRAIT ? "Portrait" : "Landscape");
   strcpy(sub[8], THEMES[s_theme].name);
-  if (MESHMAP_BUILD) snprintf(sub[9], sizeof(sub[9]), "Build %d", MESHMAP_BUILD); else strcpy(sub[9], "Test build");
+  if (MESHMAP_BUILD) snprintf(sub[9], sizeof(sub[9]), "v1.%d", MESHMAP_BUILD); else strcpy(sub[9], "Test build");
   const int x = 5;
   if (PORTRAIT) {
     const int rh = 23, cw = W - 10, y = 27;
@@ -2180,7 +2180,7 @@ void MMView::drawAbout() {
   icon("logo", x, y - 8, ACC);
   txt(x + 24, y, "Meshscout", F22B, TXT, 0, cw - 24);
   char bn[40];
-  if (MESHMAP_BUILD) snprintf(bn, sizeof(bn), "Build %d%s", MESHMAP_BUILD, m.dualBoot ? " - dual-boot" : ""); else strcpy(bn, m.dualBoot ? "Test build - dual-boot" : "Test build");
+  if (MESHMAP_BUILD) snprintf(bn, sizeof(bn), "v1.%d%s", MESHMAP_BUILD, m.dualBoot ? " - dual boot" : ""); else strcpy(bn, m.dualBoot ? "Test build - dual-boot" : "Test build");
   if (PORTRAIT) { y += 20; txt(x, y, bn, F12B, ACC, 0); y += 22; }
   else { txt(W - 8, y, bn, F12B, ACC, 2); y += 22; }
   { static const char* by = "Built by Matthew Gleason with Claude";
@@ -2677,7 +2677,7 @@ void MMView::openSetup() {
 }
 void MMView::drawSetup() {
   title("Radio setup", 26);
-  { char bn[24]; if (MESHMAP_BUILD) snprintf(bn, sizeof(bn), "Build %d", MESHMAP_BUILD); else strcpy(bn, "Test build");   // which firmware is on this radio
+  { char bn[24]; if (MESHMAP_BUILD) snprintf(bn, sizeof(bn), "v1.%d", MESHMAP_BUILD); else strcpy(bn, "Test build");   // which firmware is on this radio
     txt(W - 8, 38, bn, F12B, DIM, 2); hit(H_TOOL, 9, W - 8 - textW(bn, F12B) - 6, 26, textW(bn, F12B) + 12, 24); }
   const int x = 6, cw = W - 12;
   int y = 53;

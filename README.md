@@ -2,45 +2,92 @@
 
 **See where your mesh really reaches, and keep talking when there's no cell service.**
 
-Meshscout is a free, open-source kit for LoRa mesh radios (MeshCore and Meshtastic):
+Meshscout is a free, open-source kit for **LoRa mesh radios**:
 
-- **Android app.** Map your mesh coverage while you drive or walk, then chat, manage contacts and run your repeaters, all radio to radio with no internet needed.
-- **T-Deck firmware.** A MeshCore radio with its own full touch-screen interface (chat, map, nodes, tools) for the LilyGO T-Deck / T-Deck Plus. There is a dual-boot version that also carries Meshtastic, so you can switch between the two.
-- **Heltec V4 firmware.** The same dual-boot setup (MeshCore + Meshtastic) for the Heltec V4, with the touch-screen interface on the V4 TFT.
-- **Offline street maps.** Every street in the lower 48 US states for the radio's SD card. These work on both the MeshCore and the Meshtastic side.
+| Part | What it does |
+|---|---|
+| 📱 **Android app** | Drive or walk around and map where your mesh actually works (a coverage heatmap). Chat, manage contacts and log in to your repeaters, all radio to radio with no internet. |
+| 📟 **LilyGO T-Deck firmware** | Turns a T-Deck / T-Deck Plus into a stand-alone MeshCore radio with its own full touch screen: chat, contacts, a street map, coverage pinging and repeater tools. Optional **dual boot** with Meshtastic. |
+| 📡 **Heltec V4 firmware** | Dual boot (MeshCore + Meshtastic) for the Heltec V4. The V4 with the touch screen gets the same screen as the T-Deck. |
+| 🗺️ **Offline street maps** | Every street in the lower 48 US states for the radio's SD card. No internet needed, ever. |
 
 Built by Matthew Gleason with Claude.
 
----
-
-## Quick start
-
-| I want to… | Get this | Guide |
-|---|---|---|
-| Use the phone app | `Meshscout-bN.apk` from the newest **Meshscout app** release | [Install the app](docs/app.md) |
-| Put Meshscout on a T-Deck (MeshCore only) | `TDeck-meshcore-bN-…` from the newest **T-Deck firmware** release | [Flashing](docs/flashing.md) |
-| T-Deck with MeshCore **and** Meshtastic | `TDeck-dualboot-bN-…` from the newest **T-Deck dual-boot** release | [Flashing](docs/flashing.md) |
-| Heltec V4 with MeshCore **and** Meshtastic | `V4-dualboot-…-bN-…` from the newest **Heltec V4 dual-boot** release | [Flashing](docs/flashing.md) |
-| Street maps on the radio | `Meshscout-US-streets-part01…04.zip` from the **US street maps** release | [Maps](docs/maps.md) |
-
-Everything is on the **[Releases page](../../releases)**. Every file name carries its build number (`b12` = build 12), so you can always tell which one you have. On the radio and in the app, the build number is under **Tools → About**.
+<p>
+<img src="docs/img/tdeck-chat.png" width="320" alt="T-Deck chat list">
+<img src="docs/img/tdeck-contacts.png" width="320" alt="T-Deck contacts">
+<img src="docs/img/tdeck-map.png" width="320" alt="T-Deck map with ping result">
+</p>
 
 ---
 
-## How file names work
+## 👉 Start here
 
-Firmware files tell you exactly where they go:
+**New to all of this?** Follow the **[Getting started guide](docs/getting-started.md)**. It goes from "radio in the box" to "sending messages and mapping coverage", one step at a time.
 
-- `…-FULL-erase-0x0.bin`: **first install.** Erase the radio, then flash this file at address `0x0`. This wipes the radio's settings and contacts.
-- `…-UPDATE-0x10000.bin` / `…-UPDATE-0x650000.bin`: **update.** Flash at the address in the name, **without erasing**. Settings and contacts stay.
-- `…-meshtastic-only-0x10000.bin`: updates just the Meshtastic side of a dual-boot radio.
-- `…-debug.elf`: only for decoding crash reports. You don't need it.
+Already know your way around? Jump straight to what you need:
 
-> ⚠️ Never flash an UPDATE file at `0x0`, and never flash an UPDATE file right after erasing. The radio won't boot. Use the FULL file for those cases.
+| I want to… | Guide |
+|---|---|
+| Put Meshscout on my **T-Deck** | [Flashing](docs/flashing.md) → [Using the T-Deck](docs/tdeck.md) |
+| Use the **phone app** | [The app](docs/app.md) |
+| Put **street maps** on the SD card | [Maps](docs/maps.md) |
+| Fix something that isn't working | [Troubleshooting](docs/troubleshooting.md) |
+| See what changed in each build | [Changelog](CHANGELOG.md) |
+
+All the files are on the **[Releases page](../../releases)**.
 
 ---
 
-## What's in this repo
+## What's tested and what isn't
+
+| | Status |
+|---|---|
+| **MeshCore** (T-Deck screen, phone app, chat, contacts, coverage mapping, repeater tools) | ✅ Used every day and tested in the field |
+| **Dual boot** (switching between MeshCore and Meshtastic on one radio) | ✅ Confirmed working both ways on the T-Deck |
+| **Meshtastic side** (the Meshtastic half of a dual-boot radio, and Meshtastic in the app) | ⚠️ **Lightly tested.** Meshtastic isn't popular where this was built (southeast Wisconsin is mostly MeshCore), so there's been little to test against. The Meshtastic side is stock Meshtastic, and it boots, shows maps and works. Expect rough edges in the app's Meshtastic features. Reports welcome. |
+| **Heltec V4** (dual boot) | ⚠️ Builds and boots, but gets much less real-world use than the T-Deck. |
+
+---
+
+## What you need
+
+- **A radio**, one of:
+  - **LilyGO T-Deck or T-Deck Plus** (915 MHz for the US): the full experience, with its own screen and keyboard. The Plus has GPS built in; the plain T-Deck needs the phone for location.
+  - **Any MeshCore companion radio** (Heltec V3/V4, RAK WisBlock, T-Echo, T1000-E…) used with the **phone app**.
+- **An Android phone** for the app (optional if you use a T-Deck on its own).
+- **A computer with Chrome or Edge** and a **USB-C data cable** (not a charge-only one) to flash firmware.
+- **A microSD card**, 32 GB or bigger, for offline maps (T-Deck / V4 TFT).
+
+---
+
+## File names tell you what to do
+
+Every file says **which radio**, **which version** and **what to do with it**. For example:
+
+| File | Means |
+|---|---|
+| `TDeck-DualBoot-v1.6-UPDATE-only-0x650000.bin` | T-Deck, dual boot, version 1.6. **Update only:** for a T-Deck that already runs Meshscout dual boot. Flash at `0x650000`, **don't erase**. Keeps settings and contacts. |
+| `TDeck-DualBoot-v1.6-FULL-install-erase-first-0x0.bin` | **Full install:** first time, or coming from any other firmware. **Erase first**, then flash at `0x0`. Wipes the radio. |
+| `TDeck-DualBoot-v1.6-Meshtastic-side-update-0x10000.bin` | Updates just the Meshtastic half. |
+| `Heltec-V4-TFT-DualBoot-v1.6-…` / `Heltec-V4-DualBoot-v1.6-…` | The same files for the Heltec V4 with the touch screen / the regular V4. |
+| `Meshscout-App-v1.6.apk` | The Android app. Newer versions install over older ones. |
+| `…-debug.elf` | Developers only. Ignore it. |
+
+**Already running Meshscout? Use the UPDATE-only file. Anything else? Use the FULL file.** [Flashing](docs/flashing.md) walks you through it.
+
+> ⚠️ **Never** flash an UPDATE file at `0x0`, and never flash an UPDATE file right after erasing. The radio will keep rebooting. If that happens: erase, then flash the FULL file.
+
+To check your version: **Tools → About** on the radio, or **Tools → About** in the app.
+
+---
+
+## Privacy and the internet
+
+- Chats, contacts and coverage pings go **radio to radio**. Coverage data stays on your phone unless you export it.
+- Anything that uses the internet is labeled in the app: **Live** (regional traffic feeds), the airport frequency download, and the app's map tiles.
+
+## For developers
 
 ```
 src/                 Android app (web code, bundled by build.mjs, wrapped by Capacitor)
@@ -52,41 +99,19 @@ firmware/tools/      Map tile renderer + the whole-US render kit for your PC
 docs/                Guides
 ```
 
-Builds run on GitHub Actions: every change to `main` builds the parts it touched and posts them to Releases.
+Every push to `main` builds the parts it touched (GitHub Actions) and posts them to Releases.
 
-### Build it yourself
-
-App:
-
-```
-npm install
-npm run build          # bundles src/ into www/
-npx cap sync android   # needs Node 24+
-cd android && ./gradlew assembleRelease
-```
-
-An APK you build yourself is signed with the debug key. It won't install over the official release (Android needs the same signing key), so uninstall the official app first.
-
-Firmware: see the steps in `.github/workflows/tdeck-firmware.yml` (single boot) and `tdeck-dualboot-firmware.yml` / `dualboot-firmware.yml` (dual boot). Each one checks out MeshCore (and Meshtastic for dual boot), applies the scripts in `firmware/`, and builds with PlatformIO.
-
----
-
-## Privacy and the internet
-
-- Chats, contacts and coverage pings go **radio to radio**. Coverage data stays on your phone unless you export it.
-- Features that use the internet are labeled in the app: **Live** (regional traffic feeds), the airport frequency download, and the app's map tiles.
+To build the app yourself: `npm install && npm run build && npx cap sync android && cd android && ./gradlew assembleRelease`. An APK you build yourself is signed with a different key, so uninstall the official app first. To build the firmware, follow the steps in `.github/workflows/` (each one checks out MeshCore, plus Meshtastic for dual boot, applies `firmware/*.py` and builds with PlatformIO).
 
 ## Credits
 
-- **[MeshCore](https://github.com/meshcore-dev/MeshCore)** (MIT): the radio firmware the MeshCore side is built on.
+- **[MeshCore](https://github.com/meshcore-dev/MeshCore)** (MIT): the firmware the MeshCore side is built on.
 - **[Meshtastic](https://github.com/meshtastic/firmware)** (GPL-3.0): the other half of the dual-boot images.
 - **[meshcore.js](https://github.com/liamcottle/meshcore.js)** by Liam Cottle (MIT): the app's MeshCore connection.
-- **Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors**, available under the Open Database License (ODbL). The SD-card maps are drawn from it. If you share the maps, credit OpenStreetMap.
+- **Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors** (ODbL): the SD-card maps. If you share the maps, credit OpenStreetMap.
 - App map tiles: Esri, HERE, Garmin, © OpenStreetMap contributors.
 - [Leaflet](https://leafletjs.com) (BSD-2), [Capacitor](https://capacitorjs.com) (MIT), [OurAirports](https://ourairports.com) (public domain), DM Sans font (SIL OFL).
 
 ## License
 
-GPL-3.0 (see [LICENSE](LICENSE)). You're free to use, change and share Meshscout. If you share a changed version, share its source too.
-
-The dual-boot images include Meshtastic, which is GPL-3.0. The MeshCore parts stay under MeshCore's MIT license.
+GPL-3.0 (see [LICENSE](LICENSE)). You're free to use, change and share Meshscout. If you share a changed version, share its source too. The MeshCore parts stay under MeshCore's MIT license.

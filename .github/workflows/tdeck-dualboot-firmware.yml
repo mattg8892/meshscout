@@ -50,27 +50,32 @@ jobs:
           MTAPP=$(ls $MT/firmware-*.bin | grep -v factory | head -1)
           echo "Meshtastic app: $MTAPP"
           python3 meshmap/firmware/dualboot_parttable.py meshmap/firmware/dualboot_16MB.csv out/partitions.bin
-          B=b${{ github.run_number }}
-          python3 meshmap/firmware/dualboot_merge.py $MT/bootloader.bin out/partitions.bin $MTAPP $MC/firmware.bin out/TDeck-dualboot-$B-FULL-erase-0x0.bin meshcore
-          cp $MC/firmware.bin out/TDeck-dualboot-$B-UPDATE-0x650000.bin
-          cp $MTAPP out/TDeck-dualboot-$B-meshtastic-only-0x10000.bin
-          cp $MC/firmware.elf out/TDeck-dualboot-$B-debug.elf
+          P=TDeck-DualBoot-v1.${{ github.run_number }}
+          python3 meshmap/firmware/dualboot_merge.py $MT/bootloader.bin out/partitions.bin $MTAPP $MC/firmware.bin out/$P-FULL-install-erase-first-0x0.bin meshcore
+          cp $MC/firmware.bin out/$P-UPDATE-only-0x650000.bin
+          cp $MTAPP out/$P-Meshtastic-side-update-0x10000.bin
+          cp $MC/firmware.elf out/$P-debug.elf
           rm out/partitions.bin
           ls -la out
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: tdeck-dualboot-b${{ github.run_number }}
-          name: T-Deck dual-boot firmware (MeshCore + Meshtastic) - build ${{ github.run_number }}
+          tag_name: tdeck-dualboot-v1.${{ github.run_number }}
+          name: T-Deck dual boot v1.${{ github.run_number }} (MeshCore + Meshtastic)
           prerelease: false
           make_latest: false
           body: |
-            Meshtastic + MeshCore (with Meshscout's screen) on one T-Deck / T-Deck Plus. Each keeps its own settings, keys and contacts. Starts in MeshCore.
-            INSTALL (wipes the radio: export your MeshCore key first if you want to keep it):
-              Erase, then flash TDeck-dualboot-b${{ github.run_number }}-FULL-erase-0x0.bin at 0x0.
-            UPDATE without erasing: TDeck-dualboot-b${{ github.run_number }}-UPDATE-0x650000.bin at 0x650000 (MeshCore side), or the meshtastic-only file at 0x10000.
-            SWITCH:
-              MeshCore -> Meshtastic: Tools -> "To Meshtastic".
-              Meshtastic -> MeshCore: Settings -> Reboot -> "Switch to MeshCore". Or turn it on and, while the screen flashes (first 4 s), push the trackball in for 1 s.
-              (Don't hold the trackball while turning it on: that's download mode.)
-            Don't update either side with the normal web flasher or OTA: that overwrites this layout.
+            LilyGO T-Deck / T-Deck Plus: MeshCore with Meshscout's screen, plus Meshtastic, on one radio. Starts in MeshCore. Each side keeps its own settings and contacts.
+            WHICH FILE DO I NEED?
+              * Already running Meshscout dual boot on this T-Deck?  ->  TDeck-DualBoot-v1.${{ github.run_number }}-UPDATE-only-0x650000.bin
+                  Flash it at address 0x650000. Do NOT erase. Keeps your settings, contacts and messages.
+              * First time, or coming from stock MeshCore / Meshtastic / anything else?  ->  TDeck-DualBoot-v1.${{ github.run_number }}-FULL-install-erase-first-0x0.bin
+                  Click "Erase Flash" first, then flash it at address 0x0. This wipes the radio.
+              * Only updating the Meshtastic side?  ->  TDeck-DualBoot-v1.${{ github.run_number }}-Meshtastic-side-update-0x10000.bin at 0x10000, no erase.
+              (Ignore the .elf file: it's for developers.)
+            HOW: put the T-Deck in download mode (hold the trackball while plugging in USB), open https://espressif.github.io/esptool-js/ in Chrome or Edge, Connect, then flash.
+            Step-by-step guide with pictures: https://github.com/mattg8892/meshscout/blob/main/docs/flashing.md
+            What changed: https://github.com/mattg8892/meshscout/blob/main/CHANGELOG.md
+            SWITCHING: MeshCore -> Meshtastic: Tools -> "To Meshtastic". Meshtastic -> MeshCore: Settings -> Reboot -> "Switch to MeshCore".
+            Note: the Meshtastic side is lightly tested (Meshtastic isn't common where this is built). Dual boot itself is confirmed working.
+            Don't update either side with the stock web flashers or OTA: that overwrites the dual-boot layout.
           files: out/*
