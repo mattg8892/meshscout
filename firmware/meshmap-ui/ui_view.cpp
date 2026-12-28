@@ -1328,13 +1328,25 @@ void MMView::drawMap() {
       proj(m.track[k][0], m.track[k][1], x, y);
       g.fillRect(x, y, 2, 2, RGB(70, 110, 140));
     }
-    // repeaters with a location
+    // repeaters with a location: full size up close (about 2 miles across the screen), smaller as you zoom
+    // out, then just a dot; names only where they don't land on top of each other
+    const int pinSz = mpp <= 12 ? 2 : mpp <= 40 ? 1 : 0;
+    int16_t lab[24][4]; int nLab = 0;
     for (int i = 0; i < m.nPlaces; i++) {
       int x, y; proj(m.places[i].lat, m.places[i].lon, x, y);
       if (x < -20 || x > W + 20 || y < MAP_TOP - 20 || y > MAP_END + 20) continue;
       uint16_t c = m.places[i].type == 3 ? ORANGE : PURPLE;
-      g.fillTriangle(x, y - 6, x - 5, y + 4, x + 5, y + 4, c);
-      textFit(x + 7, y + 4, 90, m.places[i].name, MMFrameBuffer::mix(c, TXT, 120), SMALL);
+      if (pinSz == 2) g.fillTriangle(x, y - 6, x - 5, y + 4, x + 5, y + 4, c);
+      else if (pinSz == 1) g.fillTriangle(x, y - 4, x - 3, y + 3, x + 3, y + 3, c);
+      else { g.fillCircle(x, y, 2, c); continue; }
+      const AAFont* lf = pinSz == 2 ? SMALL : F11;
+      int lw = textW(m.places[i].name, lf); if (lw > 90) lw = 90;
+      int lx = x + (pinSz == 2 ? 7 : 5), ly = y + (pinSz == 2 ? 4 : 3), lh = pinSz == 2 ? 14 : 12;
+      bool clash = false;
+      for (int k = 0; k < nLab && !clash; k++) clash = lx < lab[k][2] && lx + lw > lab[k][0] && ly - lh / 2 < lab[k][3] && ly + lh / 2 > lab[k][1];
+      if (clash) continue;
+      if (nLab < 24) { lab[nLab][0] = lx; lab[nLab][1] = ly - lh / 2; lab[nLab][2] = lx + lw; lab[nLab][3] = ly + lh / 2; nLab++; }
+      textFit(lx, ly, 90, m.places[i].name, MMFrameBuffer::mix(c, TXT, 120), lf);
     }
     // pings, oldest first so new ones sit on top
     for (int i = NP - 1; i >= 0; i--) {
@@ -1364,7 +1376,23 @@ void MMView::drawMap() {
       int r = 8 + (int)((m.nowMs - m.pingStartMs) / 60 % 30);
       g.drawCircle(mx, my, r, ACC); g.drawCircle(mx, my, r + 1, MMFrameBuffer::mix(ACC, MAPBG, 120));
     }
-    g.fillCircle(mx, my, 7, TXT); g.fillCircle(mx, my, 5, RGB(30, 140, 255));
+    // which way we're going: worked out from GPS movement (no compass on board), so only while moving
+    static int32_t hLa = 0, hLo = 0; static float hDeg = 0; static uint32_t hMs = 0;
+    if (m.gpsFix && (m.lat || m.lon)) {
+      if (!hLa && !hLo) { hLa = m.lat; hLo = m.lon; }
+      float cl = cosf(m.lat / 1e6f * 0.0174533f), dx = (m.lon - hLo) / 1e6f * 111320.0f * cl, dy = (m.lat - hLa) / 1e6f * 110540.0f;
+      if (dx * dx + dy * dy > 12.0f * 12.0f) { hDeg = atan2f(dx, dy); hLa = m.lat; hLo = m.lon; hMs = m.nowMs; }   // moved 12 m: new heading
+    }
+    const bool moving = hMs && m.nowMs - hMs < 30000;
+    if (moving) {   // an arrow pointing the way we're heading (the map is north-up)
+      const float sn = sinf(hDeg), cs = cosf(hDeg);
+      auto P = [&](float fx, float fy, int& ox, int& oy) { ox = mx + (int)lroundf(fx * cs + fy * sn); oy = my + (int)lroundf(fx * sn - fy * cs); };
+      int ax, ay, bx, by, cx2, cy2, dx2, dy2;
+      P(0, 11, ax, ay); P(-8, -7, bx, by); P(0, -3, cx2, cy2); P(8, -7, dx2, dy2);
+      g.fillTriangle(ax, ay, bx, by, cx2, cy2, TXT); g.fillTriangle(ax, ay, cx2, cy2, dx2, dy2, TXT);
+      P(0, 8, ax, ay); P(-5, -4, bx, by); P(0, -1, cx2, cy2); P(5, -4, dx2, dy2);
+      g.fillTriangle(ax, ay, bx, by, cx2, cy2, RGB(30, 140, 255)); g.fillTriangle(ax, ay, cx2, cy2, dx2, dy2, RGB(30, 140, 255));
+    } else { g.fillCircle(mx, my, 7, TXT); g.fillCircle(mx, my, 5, RGB(30, 140, 255)); }
     g.noClip();
     mmSetTheme(thSave);
   }
@@ -1400,6 +1428,7 @@ void MMView::drawMap() {
   // ---- controls over the map (these follow the theme) ----
   char b[48];
   const int mh = MAP_BOT - MAP_TOP;
+  int gpsRight = 5;   // where the GPS pill ends: the ping result sits right after it
   {   // GPS pill: tap to turn GPS on/off
     uint16_t gc; const char* gt;
     if (!m.gpsAvail) { gt = "No GPS"; gc = RED; }
@@ -1411,6 +1440,7 @@ void MMView::drawMap() {
     g.fillCircle(15, MAP_TOP + 16, 3, gc);
     txt(24, MAP_TOP + 16, gt, F12B, gc, 0);
     hit(H_GPS, 0, 5, MAP_TOP + 4, gw, 25);
+    gpsRight = 5 + gw;
     if (!tileMode && m.mapNote[0]) {
       int nw = textW(m.mapNote, F11) + 14;
       rect(5, MAP_TOP + 32, nw, 18, CARD, LINE, 9);
@@ -1437,10 +1467,13 @@ void MMView::drawMap() {
     char r[64];
     if (m.pinging) snprintf(r, sizeof(r), "Listening... %d heard", m.liveHeard);
     else snprintf(r, sizeof(r), "%s", m.lastResult);
-    int rw = textW(r, F12B) + 18; if (rw > W - 40) rw = W - 40;
-    int rx = (W - 34 - rw) / 2 + 2, ry = MAP_TOP + mh - 36;
-    rect(rx, ry, rw, 20, CARD, LINE, 10);
-    txt(rx + rw / 2, ry + 10, r, F12B, m.pinging ? ACC : (strncmp(r, "Heard", 5) ? ORANGE : GREEN), 1, rw - 12);
+    // up top, next to the GPS pill, out of the map's way
+    int rx = gpsRight + 4, ry = MAP_TOP + 5, room = W - 34 - rx;
+    const AAFont* f = textW(r, F12B) + 18 <= room ? F12B : F11B;
+    if (textW(r, f) + 18 > room) { rx = 5; ry = MAP_TOP + 32; room = W - 39; f = textW(r, F12B) + 18 <= room ? F12B : F11B; }   // narrow screen: just under the GPS pill
+    int rw = textW(r, f) + 18; if (rw > room) rw = room;
+    rect(rx, ry, rw, 23, CARD, LINE, 11);
+    txt(rx + rw / 2, ry + 11, r, f, m.pinging ? ACC : (strncmp(r, "Heard", 5) ? ORANGE : GREEN), 1, rw - 10);
   }
   // tapped ping: ring on the map, then a card with the details and Delete
   if (pingSel && haveCenter) {

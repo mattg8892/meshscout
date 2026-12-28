@@ -13,6 +13,10 @@ LIGHT=""; DIR=meshmap; TAG=""
 if [ "$STYLE" = light ]; then LIGHT=--light; DIR=meshmap-light; TAG=-light; fi
 mkdir -p "$W" "$OUTWIN"
 cd "$W"
+# tiles from an older map style get redrawn (resume only skips tiles drawn in this style)
+STYLE=2   # 2: town names shrink as you zoom out
+if [ -d out/maps ] && [ "$(cat out/.style 2>/dev/null)" != "$STYLE" ]; then echo "Map style changed: clearing old tiles"; rm -rf out/maps; fi
+mkdir -p out && echo "$STYLE" > out/.style
 JOBS=$(nproc)
 MEMGB=$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)
 # workers each hold map data in memory: size the crowd to the RAM Linux has (WSL gets half the PC's by default)

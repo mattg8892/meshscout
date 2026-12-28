@@ -240,6 +240,7 @@ def render(task):
         if kind == 'city' and pop >= 500000: zmin, px = 8, 16
         if z < zmin or not (west - pm <= lo <= east + pm and south - pm * 0.7 <= la <= north + pm * 0.7): continue
         if z >= 14: px += 1
+        px = max(9, px - max(0, 14 - z))   # smaller as you zoom out, so towns don't crowd each other (never gone)
         fx, fy = (lon2x(lo, z) - x) * 256, (lat2y(la, z) - y) * 256
         f = font(px)
         tw = d.textlength(name, font=f)
