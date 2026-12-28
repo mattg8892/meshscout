@@ -5,7 +5,7 @@
 #include "fonts_aa.h"
 #include "ui_model.h"
 
-enum MMScreen { SCR_HOME = 0, SCR_CHATS, SCR_MAP, SCR_NODES, SCR_TOOLS, SCR_THREAD, SCR_KEYBOARD, SCR_CAL, SCR_SETUP, SCR_NEWCHAT, SCR_CONTACTS, SCR_REPEATER, SCR_THEME, SCR_MAPSET, SCR_RADIOCUSTOM, SCR_DISPLAY, SCR_QR, SCR_PINGTARGET, SCR_CONTROLS, SCR_CLOCK, SCR_CLEARPINGS, SCR_NODEINFO, SCR_ROTATE, SCR_DELCONTACT, SCR_SWITCHFW, SCR_ABOUT, SCR_N };
+enum MMScreen { SCR_HOME = 0, SCR_CHATS, SCR_MAP, SCR_NODES, SCR_TOOLS, SCR_THREAD, SCR_KEYBOARD, SCR_CAL, SCR_SETUP, SCR_NEWCHAT, SCR_CONTACTS, SCR_REPEATER, SCR_THEME, SCR_MAPSET, SCR_RADIOCUSTOM, SCR_DISPLAY, SCR_QR, SCR_PINGTARGET, SCR_CONTROLS, SCR_CLOCK, SCR_CLEARPINGS, SCR_NODEINFO, SCR_ROTATE, SCR_DELCONTACT, SCR_SWITCHFW, SCR_ABOUT, SCR_ADDMENU, SCR_N };
 #define MM_TABS 5
 
 struct MMSettings {
@@ -57,8 +57,8 @@ enum MMHit : uint8_t { H_NONE = 0, H_NAV, H_BACK, H_SEG, H_ROW, H_ADD, H_NEWCHAT
   H_TOOL, H_THEME, H_SL_SPREAD, H_SL_JOIN, H_SL_KEEP, H_SL_SPOT, H_SL_POWER, H_STEP, H_APPLY, H_APPLYCUSTOM,
   H_NAME, H_REGION, H_HASH,
   H_SAVER, H_SL_BRIGHT, H_SL_SAVERT, H_SL_OFF, H_PREVIEW, H_TARGET, H_TARGETROW, H_FOUNDADD, H_RLOGIN, H_RGUEST, H_RPASS, H_SUGGEST, H_BALLMODE, H_TOUCHCAL, H_CLOCK, H_CLKSTEP, H_CLKSET, H_CLEARPINGS, H_CLEARGO, H_CANCEL,
-  H_INFOMAP, H_INFOBTN, H_TRACK, H_LOCALLOW, H_LOCMENU, H_LOCSEND, H_LOCASK, H_MSGLOC, H_DRIVE, H_ROTPICK, H_DELASK, H_DELGO, H_SWITCHGO, H_WHEREINFO, H_WHEREDEL };
-enum { KB_MSG = 0, KB_PASS, KB_CLI, KB_NAME, KB_CHAN, KB_SEARCH, KB_ROOM };
+  H_INFOMAP, H_INFOBTN, H_TRACK, H_LOCALLOW, H_LOCMENU, H_LOCSEND, H_LOCASK, H_MSGLOC, H_DRIVE, H_ROTPICK, H_DELASK, H_DELGO, H_SWITCHGO, H_WHEREINFO, H_WHEREDEL, H_SELECT, H_SELALL, H_SELDEL, H_SELDONE, H_PLUS, H_ADDOPT, H_THNAME };
+enum { KB_MSG = 0, KB_PASS, KB_CLI, KB_NAME, KB_CHAN, KB_SEARCH, KB_ROOM, KB_ADDKEY, KB_ADDNAME };
 #define MM_MAX_TGT 72
 
 class MMView {
@@ -75,7 +75,12 @@ public:
   bool pickPing(int x, int y);
   bool personSel = false; uint8_t personKey[6] = {0};   // tapped person pin on the map
   bool pickPerson(int x, int y);
-  int nodesMode = 0;             // Nodes tab: 0 adverts, 1 repeaters
+  int nodesMode = 0;             // Contacts tab: 0 people, 1 repeaters, 2 rooms, 3 heard (not added)
+  bool selMode = false; uint8_t selKeys[MM_MAX_CONTACTS][6]; int nSel = 0;   // Contacts: select several, then delete
+  bool delMulti = false;         // the delete page is for the selection, not one contact
+  char addHex[68] = "";          // add by code: their public key, waiting for a name
+  bool isSel(const uint8_t* k) { for (int i = 0; i < nSel; i++) if (!memcmp(selKeys[i], k, 6)) return true; return false; }
+  void toggleSel(const uint8_t* k) { for (int i = 0; i < nSel; i++) if (!memcmp(selKeys[i], k, 6)) { memmove(selKeys[i], selKeys[i + 1], 6 * (nSel - i - 1)); nSel--; return; } if (nSel < MM_MAX_CONTACTS) memcpy(selKeys[nSel++], k, 6); }
   int chatsMode = 0;             // Chats tab: 0 DMs, 1 Channels, 2 Rooms, 3 Contacts
   // screensaver: drawn full screen instead of the normal screens while it's on
   bool saver = false; uint32_t saverStart = 0;
@@ -141,7 +146,7 @@ private:
   bool thDM = false; int16_t thCh = 0; uint8_t thKey[6] = {0};
   // keyboard
   char kb[MM_TEXT_LEN] = "";
-  int kbLen = 0; bool shift = true, sym = false, kbName = false, kbChan = false, kbPass = false, kbCli = false, kbSearch = false, kbRoom = false;
+  int kbLen = 0; bool shift = true, sym = false, kbName = false, kbChan = false, kbPass = false, kbCli = false, kbSearch = false, kbRoom = false, kbAddKey = false, kbAddName = false;
   int homeCardH = 98;
   // map view: center, whether it was ever set, scale of the last frame, last drag time
   uint8_t infoKey[6] = {0};       // node shown on the info page
@@ -198,6 +203,7 @@ private:
   void drawDelContact();
   void drawSwitchFw();
   void drawAbout();
+  void drawAddMenu();
   void openInfo(const uint8_t* key) { memcpy(infoKey, key, 6); screen = SCR_NODEINFO; scroll[SCR_NODEINFO] = 0; }
   void viewOnMap(int32_t la, int32_t lo) { mapSet = true; mapFollow = false; mapLat = la; mapLon = lo; pingSel = false; screen = SCR_MAP; }
   void distStr(int32_t la, int32_t lo, char* out, int n);   // "4.2 mi NE of you"

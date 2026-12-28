@@ -1,6 +1,7 @@
 #include <math.h>
 #include "ui_view.h"
 #include <stdio.h>
+#include <ctype.h>
 #include "fonts_aa.h"
 #include "map_data.h"
 #include "splash.h"
@@ -238,6 +239,7 @@ void MMView::icon(const char* name, int x, int y, uint16_t c) {
   else if (!strcmp(name, "refresh")) { PL(13,6, 11,2, 5,2, 2,5, 2,10, 6,14, 12,12, 14,9) PL(13,2, 13,6, 9,6) }
   else if (!strcmp(name, "trash")) { PL(3,4, 13,4, 12,14, 4,14, 3,4) PL(1,4, 15,4) PL(6,4, 6,2, 10,2, 10,4) PL(7,6, 7,12) PL(10,6, 10,12) }
   else if (!strcmp(name, "close")) { PL2(4,4, 12,12) PL2(12,4, 4,12) }
+  else if (!strcmp(name, "person")) { g.drawCircle(x + 8, y + 5, 3, c); g.drawCircle(x + 8, y + 5, 4, c); g.drawCircleHelper(x + 8, y + 16, 7, 1 | 2, c); g.drawCircleHelper(x + 8, y + 16, 6, 1 | 2, c); g.drawFastHLine(x + 1, y + 16, 15, c); }
   else if (!strcmp(name, "info")) { g.drawCircle(x + 8, y + 8, 7, c); g.fillRect(x + 7, y + 4, 2, 2, c); g.fillRect(x + 7, y + 7, 2, 6, c); }
   else if (!strcmp(name, "back")) PL2(10,3, 5,8, 10,13)
   else if (!strcmp(name, "star") || !strcmp(name, "staro")) {
@@ -476,6 +478,7 @@ void MMView::draw() {
     case SCR_DELCONTACT: drawDelContact(); break;
     case SCR_SWITCHFW: drawSwitchFw(); break;
     case SCR_ABOUT: drawAbout(); break;
+    case SCR_ADDMENU: drawAddMenu(); break;
     case SCR_DISPLAY: drawDisplay(); break;
     case SCR_QR: drawQR(); break;
     case SCR_PINGTARGET: drawPingTarget(); break;
@@ -526,16 +529,16 @@ void MMView::drawStatus() {
 }
 
 void MMView::drawTabs() {
-  static const char* names[MM_TABS] = {"Home", "Chat", "Map", "Nodes", "Tools"};
-  static const char* icons[MM_TABS] = {"home", "chat", "map", "nodes", "tools"};
+  static const char* names[MM_TABS] = {"Home", "Chat", "Map", "Contacts", "Tools"};
+  static const char* icons[MM_TABS] = {"home", "chat", "map", "person", "tools"};
   g.fillRect(0, TABY, W, NAVH, CARD);
   g.drawFastHLine(0, TABY, W, LINE);
-  int active = (screen == SCR_REPEATER || screen == SCR_NODEINFO || screen == SCR_DELCONTACT) ? SCR_NODES : screen == SCR_SWITCHFW ? SCR_TOOLS : (screen == SCR_THREAD || screen == SCR_NEWCHAT || screen == SCR_CONTACTS) ? SCR_CHATS
+  int active = (screen == SCR_REPEATER || screen == SCR_NODEINFO || screen == SCR_DELCONTACT || screen == SCR_ADDMENU) ? SCR_NODES : screen == SCR_SWITCHFW ? SCR_TOOLS : (screen == SCR_THREAD || screen == SCR_NEWCHAT || screen == SCR_CONTACTS) ? SCR_CHATS
              : (screen == SCR_SETUP || screen == SCR_THEME || screen == SCR_RADIOCUSTOM || screen == SCR_DISPLAY || screen == SCR_QR || screen == SCR_CONTROLS || screen == SCR_ROTATE || screen == SCR_SWITCHFW || screen == SCR_ABOUT) ? SCR_TOOLS : (screen == SCR_MAPSET || screen == SCR_PINGTARGET || screen == SCR_CLEARPINGS) ? SCR_MAP : (int)screen;
   for (int i = 0; i < MM_TABS; i++) {
     int x = i * W / MM_TABS, x2 = (i + 1) * W / MM_TABS, w = x2 - x, cx = (x + x2) / 2;
     bool on = i == active;
-    if (on) rect(x + 3, TABY + 2, w - 6, 30, ACC, -1, 14);
+    if (on) { int pw = textW(names[i], F11B) + 8; if (pw < w - 6) pw = w - 6; rect(cx - pw / 2, TABY + 2, pw, 30, ACC, -1, 14); }   // wide enough for "Contacts" in portrait
     uint16_t c = on ? CARD : DIM;
     icon(icons[i], cx - 8, TABY + 3, c);
     txt(cx, TABY + 26, names[i], on ? F11B : F11, c, 1);
@@ -674,14 +677,15 @@ int MMView::listBegin(int scr, int y0, int y1, int total) {
   return sc;
 }
 void MMView::drawChats() {
-  static const char* const TABS[4] = {"DMs", "Channels", "Rooms", "Contacts"};
-  segmented(29, TABS, 4, chatsMode, H_SEG);
+  static const char* const TABS[3] = {"DMs", "Channels", "Rooms"};
+  if (chatsMode > 2) chatsMode = 0;
+  segmented(29, TABS, 3, chatsMode, H_SEG);
   { // unread count on each tab (the Chat button below shows the total)
     int un[4] = {0, 0, 0, 0};
     for (int i = 0; i < m.nMsgs; i++) { const MMMsg& mm = m.msg(i); if (!mm.unread || mm.out) continue; if (mm.ch >= 0) un[1]++; else if (isRoomKey(mm.key)) un[2]++; else un[0]++; }
     for (int i = 0; i < 3; i++) if (un[i]) {
       char nb[6]; snprintf(nb, sizeof(nb), "%d", un[i] > 99 ? 99 : un[i]);
-      const int sw = (W - 10) / 4, bxr = 5 + (i + 1) * sw - 4, bw2 = textW(nb, F11B) + 8;
+      const int sw = (W - 10) / 3, bxr = 5 + (i + 1) * sw - 4, bw2 = textW(nb, F11B) + 8;
       rect(bxr - bw2, 26, bw2, 13, RED, -1, 6); txt(bxr - bw2 / 2, 32, nb, F11B, 0xFFFF, 1);
     }
   }
@@ -795,7 +799,7 @@ void MMView::drawChats() {
   g.noClip();
   if (!n && chatsMode != 1) {
     const char* a = chatsMode == 0 ? "No direct messages yet" : chatsMode == 2 ? "No rooms yet" : (search[0] ? "No contacts match" : "No contacts yet");
-    const char* c2 = chatsMode == 0 ? "Open Contacts to start one" : chatsMode == 2 ? "Add a room server from Nodes > Adverts" : (search[0] ? "Try fewer letters" : "Add people from Nodes > Adverts");
+    const char* c2 = chatsMode == 0 ? "Open someone in Contacts to start one" : chatsMode == 2 ? "Add a room server from Contacts > Heard" : (search[0] ? "Try fewer letters" : "Add people from Nodes > Adverts");
     txt(W / 2, y0 + 34, a, F16B, DIM, 1); txt(W / 2, y0 + 52, c2, F11, DIM, 1);
   }
 }
@@ -820,6 +824,7 @@ void MMView::drawThread() {
     rect(W - pw - 6, 30, pw, 16, SECOND, -1, 8); txt(W - 6 - pw / 2, 38, st, F11B, roomIn ? GREEN : DIM, 1);
     txt(28, 37, title, F22B, TXT, 0, W - 40 - pw);
   } else txt(28, 37, title, F22B, TXT, 0, W - 34);
+  if (thDM) hit(H_THNAME, 0, 28, 25, W - 100 < textW(title, F22B) + 8 ? W - 100 : textW(title, F22B) + 8, 24);   // name: their contact page
   g.drawFastHLine(0, 50, W, LINE);
 
   const int iy = TABY - 33, top = 52, bot = iy - 3 - (room && !roomIn ? 17 : 0);
@@ -899,14 +904,12 @@ void MMView::drawThread() {
   input(H_COMPOSE, 5, iy, W - (locOk ? 70 : 40), 28, kb, hwNav ? "Type a message" : "Write a message", nullptr, false, hwNav || kbLen > 0);
   if (locOk) iconBtn(H_LOCMENU, 0, W - 62, iy, "map", 28, 28, locMenu);
   iconBtn(H_SEND, 0, W - 31, iy, "send", 26, 28);
-  if (locOk && locMenu) {   // send mine / ask theirs, in a card above the compose line
+  if (locOk && locMenu) {   // send my location, in a card above the compose line
     const int ch = 74, cy = iy - ch - 4, cx = 5, cwid = W - 10;
     rect(cx, cy, cwid, ch, CARD, ACC, 8);
     txt(cx + 8, cy + 11, "Location", F13B, TXT, 0);
     txt(cx + cwid - 8, cy + 11, m.gpsFix ? "GPS fix" : "No GPS fix", F11, m.gpsFix ? GREEN : ORANGE, 2);
-    const int bw2 = (cwid - 20) / 2;
-    btn(H_LOCSEND, 0, cx + 6, cy + 24, bw2, 40, PORTRAIT ? "Send mine" : "Send my location", true, nullptr, F13B, m.gpsFix ? -1 : DIM);
-    btn(H_LOCASK, 0, cx + 14 + bw2, cy + 24, cwid - 20 - bw2, 40, "Ask theirs", false, nullptr, F13B);
+    btn(H_LOCSEND, 0, cx + 6, cy + 24, cwid - 12, 40, "Send my location", true, "map", F14B, m.gpsFix ? -1 : DIM);
   }
 }
 
@@ -929,37 +932,42 @@ int MMView::sortNodes(int* order) {
 }
 // Adverts: everyone who isn't a repeater, newest first. Repeaters: pinned first, then heard newest first,
 // then saved ones not heard since boot.
+// Contacts rows. People / Repeaters / Rooms: saved contacts of that kind (shown with what we last heard
+// from them), plus for repeaters and rooms the ones heard nearby. Heard: anything heard that isn't saved yet.
+static bool typeInTab(uint8_t t, int tab) { return tab == 0 ? (t == 1 || t == 4 || t == 0) : tab == 1 ? t == 2 : tab == 2 ? t == 3 : true; }
 int MMView::nodeRows(int16_t* kind, int16_t* idx) {
   int order[MM_MAX_NODES]; int nn = sortNodes(order), n = 0;
-  if (nodesMode == 0) {
-    for (int i = 0; i < nn; i++) if (m.nodes[order[i]].type != 2) { kind[n] = 0; idx[n++] = order[i]; }
+  const int cap = MM_MAX_NODES + MM_MAX_CONTACTS - 1;
+  if (nodesMode == 3) {
+    for (int i = 0; i < nn && n < cap; i++) if (!m.nodes[order[i]].inContacts) { kind[n] = 0; idx[n++] = order[i]; }
     return n;
   }
-  for (int pass = 0; pass < 2; pass++) {
-    for (int i = 0; i < nn; i++) {
+  for (int pass = 0; pass < 2; pass++) {   // starred first
+    for (int i = 0; i < nn && n < cap; i++) {
       MMNode& nd = m.nodes[order[i]];
-      if (nd.type != 2 || m.isPinned(nd.key) != (pass == 0)) continue;
+      if (!typeInTab(nd.type, nodesMode) || m.isPinned(nd.key) != (pass == 0)) continue;
+      if (nodesMode == 0 && !nd.inContacts) continue;   // people you haven't added live under Heard
       kind[n] = 0; idx[n++] = order[i];
     }
-    for (int i = 0; i < m.nContacts; i++) {
+    for (int i = 0; i < m.nContacts && n < cap; i++) {
       MMContact& c = m.contacts[i];
-      if (c.type != 2 || m.isPinned(c.key) != (pass == 0)) continue;
+      if (!typeInTab(c.type, nodesMode) || m.isPinned(c.key) != (pass == 0)) continue;
       bool heard = false;
       for (int k = 0; k < nn; k++) if (!memcmp(m.nodes[order[k]].key, c.key, 6)) { heard = true; break; }
       if (heard) continue;
       kind[n] = 1; idx[n++] = i;
-      if (n >= MM_MAX_NODES + MM_MAX_CONTACTS - 1) return n;
     }
   }
   return n;
 }
 void MMView::drawNodes() {
-  static const char* const TABS[2] = {"Adverts", "Repeaters"};
-  segmented(29, TABS, 2, nodesMode, H_SEG);
-  const int x = 5, cw = W - 10, y0 = 59, rh = PORTRAIT ? 52 : 35;
+  static const char* const TABS[4] = {"People", "Repeaters", "Rooms", "Heard"};
+  if (selMode && nodesMode == 3) selMode = false;
+  segmented(29, TABS, 4, nodesMode, H_SEG);
+  const int x = 5, cw = W - 10, y0 = 59, rh = PORTRAIT ? 52 : 35, barH = 32;
   static int16_t kind[MM_MAX_NODES + MM_MAX_CONTACTS], idx[MM_MAX_NODES + MM_MAX_CONTACTS];
   int n = nodeRows(kind, idx);
-  int sc = listBegin(SCR_NODES, y0, TABY - 2, n * (rh + 2));
+  int sc = listBegin(SCR_NODES, y0, TABY - 2, n * (rh + 2) + barH + 4);   // room under the last row for the buttons
   char meta[48], snr[16], ag[16];
   static const char* tn[] = {"node", "person", "repeater", "room", "sensor"};
   for (int r = 0; r < n; r++) {
@@ -968,18 +976,21 @@ void MMView::drawNodes() {
     const uint8_t* key; const char* name; uint8_t type; bool heard = kind[r] == 0, inC = true;
     MMNode* nd = heard ? &m.nodes[idx[r]] : nullptr;
     if (heard) { key = nd->key; name = nd->name; type = nd->type; inC = nd->inContacts; }
-    else { MMContact& c = m.contacts[idx[r]]; key = c.key; name = c.name; type = 2; }
-    bool pin = m.isPinned(key), add = !inC;
+    else { MMContact& c = m.contacts[idx[r]]; key = c.key; name = c.name; type = c.type; }
+    bool pin = m.isPinned(key), add = !inC && !selMode, sel = selMode && inC && isSel(key);
     uint16_t sc2 = DIM;
     if (heard) {
       ago(nd->ms, ag);
       if (nd->hops == 0xFF || nd->hops == 0) snprintf(meta, sizeof(meta), "%s - direct - %s", tn[type < 5 ? type : 0], ag);
       else snprintf(meta, sizeof(meta), "%s - %d hop%s - %s", tn[type < 5 ? type : 0], nd->hops, nd->hops == 1 ? "" : "s", ag);
       float s = nd->snr4 / 4.0f; snprintf(snr, sizeof(snr), "%+.1f dB", s); sc2 = snrCol(s);
-    } else { snprintf(meta, sizeof(meta), "repeater - not heard yet"); strcpy(snr, "-"); }
-    rect(x, yy, cw, rh, CARD, LINE, 6);
+    } else { snprintf(meta, sizeof(meta), "%s - not heard yet", tn[type < 5 ? type : 0]); strcpy(snr, "-"); }
+    rect(x, yy, cw, rh, sel ? SECOND : CARD, sel ? ACC : LINE, 6);
     static const char* ini[] = {"?", "C", "R", "S", "E"};
-    avatar(x + 5, yy + 4, 26, ini[type < 5 ? type : 0], false, type == 2 ? GREEN : type == 1 ? ACC : ORANGE);
+    if (selMode && inC) {   // a tick circle instead of the avatar
+      g.drawCircle(x + 18, yy + 17, 10, sel ? ACC : DIM);
+      if (sel) { g.fillCircle(x + 18, yy + 17, 10, ACC); g.drawLine(x + 13, yy + 17, x + 17, yy + 21, CARD); g.drawLine(x + 17, yy + 21, x + 24, yy + 13, CARD); }
+    } else avatar(x + 5, yy + 4, 26, ini[type < 5 ? type : 0], false, type == 2 ? GREEN : type == 1 ? ACC : ORANGE);
     const int start = x + 36;
     if (PORTRAIT) {
       txt(start, yy + 11, name, F16B, TXT, 0, cw - 43 - (pin ? 20 : 0));
@@ -1001,8 +1012,44 @@ void MMView::drawNodes() {
   }
   g.noClip();
   if (!n) {
-    txt(W / 2, y0 + 40, nodesMode == 0 ? "No adverts heard yet" : "No repeaters yet", F16B, DIM, 1);
-    txt(W / 2, y0 + 58, nodesMode == 0 ? "People show up here when they advert" : "Repeaters show up as their adverts arrive", F11, DIM, 1, W - 20);
+    static const char* const E1[4] = {"No people yet", "No repeaters yet", "No rooms yet", "Nothing new heard"};
+    static const char* const E2[4] = {"Tap + to add someone", "They show up as their adverts arrive", "Room servers show up as their adverts arrive", "Nodes you hear but haven't added show up here"};
+    txt(W / 2, y0 + 40, E1[nodesMode], F16B, DIM, 1);
+    txt(W / 2, y0 + 58, E2[nodesMode], F11, DIM, 1, W - 20);
+  }
+  // bottom buttons: Select and + normally; while selecting: All / Delete N / Done
+  const int by = TABY - barH - 3;
+  if (selMode) {
+    rect(0, by - 3, W, barH + 6, BAR, -1, 0);
+    const int bw = (cw - 8) / 3;
+    btn(H_SELALL, 0, x, by, bw, barH - 4, "All", false, nullptr, F14B);
+    char db[20]; snprintf(db, sizeof(db), nSel ? "Delete %d" : "Delete", nSel);
+    rect(x + bw + 4, by, bw, barH - 4, nSel ? RED : SECOND, nSel ? RED : LINE, 6);
+    txt(x + bw + 4 + bw / 2, by + (barH - 4) / 2, db, F14B, nSel ? 0xFFFF : DIM, 1, bw - 4);
+    hit(H_SELDEL, 0, x + bw + 4, by, bw, barH - 4);
+    btn(H_SELDONE, 0, x + 2 * (bw + 4), by, cw - 2 * (bw + 4), barH - 4, "Done", true, nullptr, F14B);
+  } else {
+    const int pw = 44;
+    rect(x + cw - pw, by, pw, barH - 2, ACC, ACC, (barH - 2) / 2);
+    icon("plus", x + cw - pw / 2 - 8, by + (barH - 2) / 2 - 8, CARD); hit(H_PLUS, 0, x + cw - pw, by, pw, barH - 2);
+    if (nodesMode != 3 && n) btn(H_SELECT, 0, x + cw - pw - 84, by, 78, barH - 2, "Select", false, nullptr, F14B);
+  }
+}
+
+// + on Contacts: the ways to add someone
+void MMView::drawAddMenu() {
+  title("Add a contact", 24);
+  static const char* const L[5] = {"From Heard", "Type their code", "Show my QR code", "Advert nearby", "Advert flood"};
+  static const char* const S[5] = {"Heard, not added yet", "Their 64-character key", "They scan it with their app", "Radios in range can add you", "Whole mesh (use sparingly)"};
+  static const char* const I[5] = {"nodes", "plus", "qr", "advert", "flood"};
+  const int x = 5, cw = W - 10, rh = PORTRAIT ? 44 : 26;
+  int y = 53;
+  for (int i = 0; i < 5; i++, y += rh + 3) {
+    rect(x, y, cw, rh, CARD, LINE, 6);
+    icon(I[i], x + 8, y + rh / 2 - 8, ACC);
+    if (PORTRAIT) { txt(x + 32, y + 14, L[i], F14B, TXT, 0, cw - 40); txt(x + 32, y + 31, S[i], F11, DIM, 0, cw - 40); }
+    else { txt(x + 32, y + rh / 2, L[i], F14B, TXT, 0, 130); txt(x + 168, y + rh / 2, S[i], F11, DIM, 0, cw - 172); }
+    hit(H_ADDOPT, i, x, y, cw, rh);
   }
 }
 
@@ -1624,19 +1671,39 @@ void MMView::drawRepeater() {
     const int by = TABY - 29, rh = PORTRAIT ? 36 : 22;
     int yy = y + 25;
     if (!r.haveNeigh) txt(W / 2, yy + 24, r.busy ? "Asking..." : "Tap Refresh", F14B, DIM, 1);
-    for (int i = 0; i < r.nNeigh && yy + rh <= by - 2; i++, yy += rh) {
+    // where the repeater is, to say how far each neighbor is from it
+    int32_t rla = 0, rlo = 0;
+    for (int i = 0; i < m.nNodes && !rla; i++) if (!memcmp(m.nodes[i].key, r.key, 6)) { rla = m.nodes[i].lat; rlo = m.nodes[i].lon; }
+    for (int i = 0; i < m.nContacts && !rla; i++) if (!memcmp(m.contacts[i].key, r.key, 6)) { rla = m.contacts[i].lat; rlo = m.contacts[i].lon; }
+    const int listTop = yy, listBot = by - (r.msg[0] ? 16 : 2);
+    const int nrh = PORTRAIT ? 36 : 30;
+    int sc = r.haveNeigh ? listBegin(SCR_REPEATER, listTop, listBot, r.nNeigh * nrh) : 0;
+    yy = listTop - sc;
+    for (int i = 0; i < r.nNeigh; i++, yy += nrh) {
+      if (yy + nrh < listTop || yy > listBot) continue;
       MMRepNeigh& n = r.neigh[i];
-      char nm[32];
-      if (n.name[0]) snprintf(nm, sizeof(nm), "%s", n.name); else sprintf(nm, "%02X%02X%02X", n.key[0], n.key[1], n.key[2]);
+      char nm[32], dist[24] = "";
+      const char* known = nullptr; int32_t la = 0, lo = 0;
+      for (int k = 0; k < m.nContacts && !known; k++) if (!memcmp(m.contacts[k].key, n.key, 3) && m.contacts[k].name[0]) { known = m.contacts[k].name; la = m.contacts[k].lat; lo = m.contacts[k].lon; }
+      for (int k = 0; k < m.nNodes; k++) if (!memcmp(m.nodes[k].key, n.key, 3)) { if (!known && m.nodes[k].name[0]) known = m.nodes[k].name; if (!la && !lo) { la = m.nodes[k].lat; lo = m.nodes[k].lon; } }
+      if (n.name[0]) snprintf(nm, sizeof(nm), "%s", n.name); else if (known) snprintf(nm, sizeof(nm), "%s", known); else sprintf(nm, "%02X%02X%02X", n.key[0], n.key[1], n.key[2]);
+      if ((la || lo) && (rla || rlo)) {
+        float cl = cosf(rla / 1e6f * 0.0174533f), dx = (lo - rlo) / 1e6f * 111320.0f * cl, dy = (la - rla) / 1e6f * 110540.0f;
+        float mi = sqrtf(dx * dx + dy * dy) / 1609.34f;
+        snprintf(dist, sizeof(dist), mi < 10 ? "%.1f mi away" : "%.0f mi away", mi);
+      }
+      const int rh = nrh;
       rect(x, yy, cw, rh, CARD, LINE, 0);
-      txt(x + 7, yy + rh / 2, nm, F12, TXT, 0, snrx - x - 10);
+      txt(x + 7, yy + (dist[0] ? rh / 2 - 6 : rh / 2), nm, F12, TXT, 0, snrx - x - 10);
+      if (dist[0]) txt(x + 7, yy + rh / 2 + 7, dist, F11, DIM, 0, snrx - x - 10);
       float s = n.snr4 / 4.0f; sprintf(b, "%+.1f dB", s); txt(snrx, yy + rh / 2, b, F11B, snrCol(s), 0);
       uint32_t s2 = n.secsAgo;
       if (s2 > 400 * 86400) strcpy(b, "long ago"); else if (s2 < 60) sprintf(b, "%us", (unsigned)s2); else if (s2 < 3600) sprintf(b, "%um", (unsigned)(s2 / 60));
       else if (s2 < 86400) sprintf(b, "%uh", (unsigned)(s2 / 3600)); else sprintf(b, "%ud", (unsigned)(s2 / 86400));
       txt(agex, yy + rh / 2, b, F11, DIM, 2);
     }
-    if (r.msg[0] && yy + 14 < by) txt(x + 2, by - 9, r.msg, F11, r.busy ? ACC : ORANGE, 0, cw - 4);
+    g.noClip();
+    if (r.msg[0]) txt(x + 2, by - 9, r.msg, F11, r.busy ? ACC : ORANGE, 0, cw - 4);
     int bw = (cw - 4) / 2;
     btn(H_REFRESH, 0, x, by, bw, 26, r.busy ? "Waiting..." : "Refresh", false, "refresh", F13B, r.busy ? DIM : -1);
     btn(H_FIND, 0, x + bw + 4, by, cw - bw - 4, 26, "Find now", true, "search", F13B);
@@ -1697,8 +1764,7 @@ void MMView::drawNodeInfo() {
   rect(W - tw - 32, 30, tw, 15, SECOND, -1, 7); txt(W - 32 - tw / 2, 37, tl, F11B, type == 2 ? PURPLE : type == 3 ? ORANGE : ACC, 1);
   bool pin = m.isPinned(infoKey);
   icon(pin ? "star" : "staro", W - 22, 29, pin ? YEL : DIM); hit(H_PIN, 1, W - 27, 24, 27, 26);
-  const int trashW = inC ? 26 : 0;
-  if (inC) { icon("trash", W - tw - 32 - 24, 29, DIM); hit(H_DELASK, 0, W - tw - 32 - 28, 24, 26, 26); }
+  const int trashW = 0;
   txt(27, 37, name, F16B, TXT, 0, W - tw - 66 - trashW);
 
   const int x = 6, cw = W - 12, lw = PORTRAIT ? 66 : 74;
@@ -1715,7 +1781,7 @@ void MMView::drawNodeInfo() {
     distStr(la, lo, b2, sizeof(b2));
     if (locNote[0]) { size_t l = strlen(b2); snprintf(b2 + l, sizeof(b2) - l, " - %s", locNote); }
     row("Location", b, TXT, b2);
-  } else row("Location", person && wh && wh->noShare ? "Not shared with you" : "Unknown", DIM, person ? "Ask for it, or they can send it" : "It hasn't shared one");
+  } else row("Location", "Unknown", DIM, person ? "They can send it from their chat" : "It hasn't shared one");
   if (nd && nd->ms) {
     char ag[16]; ago(nd->ms, ag);
     if (nd->hops == 0xFF || nd->hops == 0) snprintf(b, sizeof(b), "%s - direct", ag); else snprintf(b, sizeof(b), "%s - %d hop%s", ag, nd->hops, nd->hops == 1 ? "" : "s");
@@ -1725,58 +1791,47 @@ void MMView::drawNodeInfo() {
   snprintf(b, sizeof(b), "%02X%02X%02X%02X%02X%02X%s", infoKey[0], infoKey[1], infoKey[2], infoKey[3], infoKey[4], infoKey[5], inC ? "" : "  (not added)");
   row("ID", b, inC ? TXT : ORANGE, nullptr);
 
-  // actions
+  // actions: what you can do with it, then delete (saved contacts only)
   y += 4;
   const int bh = PORTRAIT ? 30 : 26, gap = 4, half = (cw - gap) / 2;
-  if (!PORTRAIT && person && inC) {   // landscape: map / message / ask / send in one row
-    const bool asking = wh && wh->asking; const int q = (cw - gap * 3) / 4;
-    btn(H_INFOMAP, 0, x, y, q, bh, "Map", false, "map", F13B, haveLoc ? -1 : DIM);
-    btn(H_INFOBTN, 3, x + (q + gap), y, q, bh, "Message", true, nullptr, F13B);
-    btn(H_LOCASK, 0, x + 2 * (q + gap), y, q, bh, asking ? "Asking" : "Ask loc", false, nullptr, F13B, asking ? DIM : -1);
-    btn(H_LOCSEND, 0, x + 3 * (q + gap), y, cw - 3 * (q + gap), bh, "Send loc", false, nullptr, F13B, m.gpsFix ? -1 : DIM);
+  auto delBtn = [&](int bx, int by, int bw) {
+    rect(bx, by, bw, bh, RED, RED, 6); txt(bx + bw / 2, by + bh / 2, bw < 90 ? "Delete" : "Delete contact", F13B, 0xFFFF, 1, bw - 6);
+    hit(H_DELASK, 0, bx, by, bw, bh);
+  };
+  if (!inC) {   // heard but not saved
+    btn(H_INFOMAP, 0, x, y, half, bh, "View on map", false, "map", F13B, haveLoc ? -1 : DIM);
+    btn(H_INFOBTN, 0, x + half + gap, y, cw - half - gap, bh, "Add contact", true, nullptr, F13B);
+    return;
+  }
+  if (person) {
+    if (!PORTRAIT) {   // landscape: one row, so it all fits
+      const int q = (cw - gap * 3) / 4;
+      btn(H_INFOMAP, 0, x, y, q, bh, "Map", false, "map", F13B, haveLoc ? -1 : DIM);
+      btn(H_INFOBTN, 3, x + (q + gap), y, q, bh, "Message", true, nullptr, F13B);
+      btn(H_LOCSEND, 0, x + 2 * (q + gap), y, q, bh, "Send loc", false, nullptr, F13B, m.gpsFix ? -1 : DIM);
+      delBtn(x + 3 * (q + gap), y, cw - 3 * (q + gap));
+      return;
+    }
+    btn(H_INFOMAP, 0, x, y, half, bh, "View on map", false, "map", F13B, haveLoc ? -1 : DIM);
+    btn(H_INFOBTN, 3, x + half + gap, y, cw - half - gap, bh, "Message", true, nullptr, F13B);
     y += bh + gap;
-  } else {
+    btn(H_LOCSEND, 0, x, y, cw, bh, "Send my location", false, "map", F13B, m.gpsFix ? -1 : DIM);
+    y += bh + gap + 8;
+    delBtn(x, y, cw);
+    return;
+  }
   btn(H_INFOMAP, 0, x, y, half, bh, "View on map", false, "map", F13B, haveLoc ? -1 : DIM);
-  if (!inC) btn(H_INFOBTN, 0, x + half + gap, y, cw - half - gap, bh, "Add contact", true, nullptr, F13B);
-  else if (type == 2) btn(H_INFOBTN, 1, x + half + gap, y, cw - half - gap, bh, "Log in", true, nullptr, F13B);
+  if (type == 2) btn(H_INFOBTN, 1, x + half + gap, y, cw - half - gap, bh, "Log in", true, nullptr, F13B);
   else if (type == 3) btn(H_INFOBTN, 2, x + half + gap, y, cw - half - gap, bh, "Open room", true, nullptr, F13B);
   else btn(H_INFOBTN, 3, x + half + gap, y, cw - half - gap, bh, "Message", true, nullptr, F13B);
   y += bh + gap;
   if (type == 2) {
     bool tgt = !memcmp(m.target, infoKey, 6);
-    btn(H_INFOBTN, 4, x, y, cw, bh, tgt ? "Ping target (on)" : "Make it my ping target", tgt, "target", F13B);
+    if (PORTRAIT) { btn(H_INFOBTN, 4, x, y, cw, bh, tgt ? "Ping target (on)" : "Make it my ping target", tgt, "target", F13B); y += bh + gap + 8; delBtn(x, y, cw); }
+    else { btn(H_INFOBTN, 4, x, y, half, bh, tgt ? "Ping target (on)" : "Ping target", tgt, "target", F13B); delBtn(x + half + gap, y, cw - half - gap); }
     return;
   }
-  if (!person || !inC) return;
-  const bool asking = wh && wh->asking;
-  btn(H_LOCASK, 0, x, y, half, bh, asking ? "Asking..." : "Ask location", false, nullptr, F13B, asking ? DIM : -1);
-  btn(H_LOCSEND, 0, x + half + gap, y, cw - half - gap, bh, "Send mine", false, nullptr, F13B, m.gpsFix ? -1 : DIM);
-  y += bh + gap;
-  }
-  // Track: Off / 2 / 5 / 15 min
-  {
-  const int tmin = wh ? wh->trackMin : 0;
-  txt(x, y + bh / 2, "Track", F13B, TXT, 0);
-  { const int sx = x + 46, sw = cw - 46; rect(sx, y, sw, bh, SECOND, LINE, 8);
-    static const char* const TL[4] = {"Off", "2 min", "5 min", "15 min"};
-    for (int i = 0; i < 4; i++) {
-      int a0 = sx + i * sw / 4, a1 = sx + (i + 1) * sw / 4; bool on = TRACK_MIN[i] == tmin;
-      if (on) rect(a0 + 1, y + 1, a1 - a0 - 2, bh - 2, ACC, -1, 7);
-      txt((a0 + a1) / 2, y + bh / 2, TL[i], on ? F12B : F12, on ? CARD : TXT, 1, a1 - a0 - 3);
-      hit(H_TRACK, i, a0, y, a1 - a0, bh, true, true);
-    } }
-  y += bh + gap;
-  // may they ask where I am?
-  const bool allow = ct && (ct->flags & MM_CFLAG_LOC) == MM_CFLAG_LOC;
-  txt(x, y + 11, "Can see my location", F13B, TXT, 0, cw - 50);
-  { int tx = x + cw - 40; rect(tx, y + 1, 40, 20, allow ? ACC : SECOND, LINE, 10); g.fillCircle(allow ? tx + 30 : tx + 10, y + 11, 7, allow ? CARD : DIM);
-    hit(H_LOCALLOW, allow ? 0 : 1, x, y, cw, 22); }
-  if (PORTRAIT && wh && wh->trackMin) {
-    y += 28;
-    if (wh->noAnswer) txt(x, y + 6, "Last request: no answer (out of range?)", F11, ORANGE, 0, cw);
-    else if (wh->noShare) txt(x, y + 6, "They answered but don't share location with you", F11, ORANGE, 0, cw);
-  }
-  }
+  delBtn(x, y + (PORTRAIT ? 8 : 0), cw);
 }
 
 // ---------- tools ----------
@@ -2042,14 +2097,15 @@ void MMView::drawClearPings() {
 
 // ---------- delete a contact (asks first) ----------
 void MMView::drawDelContact() {
-  title("Delete contact", 24);
+  title(delMulti ? "Delete contacts" : "Delete contact", 24);
   const char* name = "this contact";
   for (int i = 0; i < m.nContacts; i++) if (!memcmp(m.contacts[i].key, infoKey, 6)) name = m.contacts[i].name;
-  char b[64]; snprintf(b, sizeof(b), "Delete %s?", name);
+  char b[64];
+  if (delMulti) snprintf(b, sizeof(b), "Delete %d contact%s?", nSel, nSel == 1 ? "" : "s"); else snprintf(b, sizeof(b), "Delete %s?", name);
   const int x = 6, cw = W - 12, cy = PORTRAIT ? 120 : 92;
   txt(W / 2, cy, b, F16B, TXT, 1, cw);
   txt(W / 2, cy + 22, "It's removed from this radio's contacts.", F12, DIM, 1, cw);
-  txt(W / 2, cy + 38, "You can add it again from its next advert.", F12, DIM, 1, cw);
+  txt(W / 2, cy + 38, delMulti ? "You can add them again from their next adverts." : "You can add it again from its next advert.", F12, DIM, 1, cw);
   const int by = TABY - 34, bw = (cw - 6) / 2;
   btn(H_BACK, 0, x, by, bw, 28, "Cancel", false, nullptr, F14B);
   rect(x + bw + 6, by, bw, 28, RED, RED, 6);
@@ -2633,7 +2689,7 @@ void MMView::drawKeyboard() {
   g.fillRect(0, 0, W, KB_TOP, BAR);
   g.fillRoundRect(4, 4, W - 8, KB_TOP - 8, 10, CARD);
   int maxLines = (KB_TOP - 16) / 18; if (maxLines < 1) maxLines = 1;
-  int maxLen = kbSearch ? 22 : (kbName || kbChan || kbPass) ? 30 : kbCli ? 38 : 120;
+  int maxLen = kbSearch ? 22 : (kbName || kbChan || kbPass || kbAddName) ? 30 : kbCli ? 38 : 120;
   if (kbLen == 0) {
     char ph[48];
     if (kbSearch) strcpy(ph, "Search contacts");
@@ -2641,6 +2697,8 @@ void MMView::drawKeyboard() {
     else if (kbPass) strcpy(ph, "Repeater password");
     else if (kbCli) strcpy(ph, "Command, like ver");
     else if (kbChan) strcpy(ph, "#channel name");
+    else if (kbAddKey) strcpy(ph, "Their code (64 letters/numbers)");
+    else if (kbAddName) strcpy(ph, "Name for this contact");
     else if (thDM) strcpy(ph, "Direct message");
     else { const char* n = m.chanName(thCh); snprintf(ph, sizeof(ph), (n[0] == '#' || !strcmp(n, "Public")) ? "To %s" : "To #%s", n); }
     text(14, 30, ph, DIM, F9);
@@ -2754,6 +2812,7 @@ bool MMView::navPop() {
 void MMView::nextTab() {   // also "back" from a sub-screen
   if (screen == SCR_KEYBOARD || screen == SCR_CAL) return;
   pingSel = false; personSel = false;
+  if (screen == SCR_NODES && selMode) { selMode = false; nSel = 0; return; }   // back leaves select mode first
   if (screen >= MM_TABS) {                      // sub-screen: back to where you came from
     if (screen == SCR_REPEATER) { kb[0] = 0; kbLen = 0; kbPass = kbCli = false; }
     if (screen == SCR_THREAD) { locMenu = false; nNav = 0; screen = SCR_CHATS; return; }   // a chat's back always goes to the messages list
@@ -2770,7 +2829,8 @@ void MMView::nextTab() {   // also "back" from a sub-screen
   if (screen == SCR_NEWCHAT) { screen = SCR_CHATS; return; }
   if (screen == SCR_REPEATER) { kb[0] = 0; kbLen = 0; kbPass = kbCli = false; screen = memcmp(infoKey, m.rep.key, 6) ? SCR_NODES : SCR_NODEINFO; return; }
   if (screen == SCR_NODEINFO) { screen = SCR_NODES; return; }
-  if (screen == SCR_DELCONTACT) { screen = SCR_NODEINFO; return; }
+  if (screen == SCR_DELCONTACT) { screen = delMulti ? SCR_NODES : SCR_NODEINFO; delMulti = false; return; }
+  if (screen == SCR_ADDMENU) { screen = SCR_NODES; return; }
   screen = (MMScreen)(((int)screen + 1) % MM_TABS);
 }
 void MMView::prevTab() {
@@ -2786,6 +2846,19 @@ MMAction MMView::kbSubmit() {
     if (!kbLen) return a;
     strcpy(sendBuf, kb); kb[0] = 0; kbLen = 0;
     a.type = ACT_ROOM_LOGIN; memcpy(a.key, thKey, 6); a.text = sendBuf;
+    return a;
+  }
+  if (kbAddKey) {   // step 1: their key, 64 hex characters (spaces ignored)
+    char hx[68]; int n = 0;
+    for (int i = 0; i < kbLen && n < 64; i++) { char c = kb[i]; if (c == ' ' || c == '-' || c == ':') continue; if (!isxdigit((unsigned char)c)) { n = -1; break; } hx[n++] = tolower(c); }
+    if (n != 64) { toast(kbLen ? "That's not a full code (64 letters/numbers)" : "Cancelled"); if (!kbLen) { kbAddKey = false; screen = SCR_ADDMENU; } return a; }
+    hx[64] = 0; strcpy(addHex, hx); kbAddKey = false; openKeyboard(KB_ADDNAME); return a;
+  }
+  if (kbAddName) {   // step 2: what to call them
+    kbAddName = false;
+    if (!kbLen) { screen = SCR_ADDMENU; return a; }
+    snprintf(sendBuf, sizeof(sendBuf), "%s %s", addHex, kb); kb[0] = 0; kbLen = 0;
+    a.type = ACT_ADD_BY_KEY; a.text = sendBuf; screen = SCR_NODES; nodesMode = 0;
     return a;
   }
   if (kbSearch) { strncpy(search, kb, sizeof(search) - 1); search[sizeof(search) - 1] = 0; kb[0] = 0; kbLen = 0; kbSearch = false; screen = SCR_CHATS; return a; }
@@ -2805,6 +2878,7 @@ MMAction MMView::kbSubmit() {
 }
 // open the on-screen keyboard (touch screens) for one purpose
 void MMView::openKeyboard(int mode, const char* start) {
+  kbAddKey = mode == KB_ADDKEY; kbAddName = mode == KB_ADDNAME;
   kbRoom = mode == KB_ROOM; kbName = mode == KB_NAME; kbChan = mode == KB_CHAN; kbPass = mode == KB_PASS; kbCli = mode == KB_CLI; kbSearch = mode == KB_SEARCH;
   if (start) { strncpy(kb, start, MM_TEXT_LEN - 1); kb[MM_TEXT_LEN - 1] = 0; kbLen = strlen(kb); }
   else if (mode != KB_MSG) { kb[0] = 0; kbLen = 0; }
@@ -2813,7 +2887,7 @@ void MMView::openKeyboard(int mode, const char* start) {
 }
 void MMView::openKb(int mode) { openKeyboard(mode == 1 ? KB_PASS : mode == 2 ? KB_CLI : KB_MSG); }
 
-static int kbLimit(bool search, bool small, bool cli) { return search ? 22 : small ? 30 : cli ? 38 : 120; }
+static int kbLimit(bool search, bool small, bool cli) { return search ? 22 : small ? 30 : cli ? 38 : 120; }   // add-by-code uses the 120 limit (a 64-letter key, maybe with spaces)
 
 MMAction MMView::key(char c) {
   MMAction a;
@@ -2850,18 +2924,14 @@ MMAction MMView::key(char c) {
       if (c == '\b' || c == 27) { MMScreen s0 = screen; nextTab(); if (s0 < MM_TABS) screen = s0; }   // back out of sub-screens
       return a;
     }
-    if (screen == SCR_CHATS) {   // type to find someone
-      if (chatsMode != 3) { chatsMode = 3; search[0] = 0; scroll[SCR_CHATS] = 0; }
-      int l = strlen(search); if (l < (int)sizeof(search) - 1) { search[l] = c; search[l + 1] = 0; }
-      focus = -1; return a;
-    }
+
     return a;
   }
   if (c == '\r' || c == '\n') return kbSubmit();
   if (c == '\b') { if (kbLen) kb[--kbLen] = 0; return a; }
   if (c == 27) { screen = kbSearch ? SCR_CHATS : kbName ? SCR_SETUP : kbChan ? SCR_NEWCHAT : (kbPass || kbCli) ? SCR_REPEATER : SCR_THREAD; kbName = kbChan = kbPass = kbCli = kbSearch = kbRoom = false; kb[0] = 0; kbLen = 0; return a; }
   if (!printable) return a;
-  if (kbLen < kbLimit(kbSearch, kbName || kbChan || kbPass || kbRoom, kbCli)) { kb[kbLen++] = c; kb[kbLen] = 0; }
+  if (kbLen < kbLimit(kbSearch, kbName || kbChan || kbPass || kbRoom || kbAddName, kbCli)) { kb[kbLen++] = c; kb[kbLen] = 0; }
   return a;
 }
 
@@ -2987,7 +3057,7 @@ MMAction MMView::tap(int x, int y) {
     if (!strcmp(k, "ABC")) { sym = false; return a; }
     char c = !strcmp(k, "SPACE") ? ' ' : k[0];
     if (shift && !sym && c >= 'a' && c <= 'z') c -= 32;
-    if (kbLen < kbLimit(kbSearch, kbName || kbChan || kbPass || kbRoom, kbCli)) { kb[kbLen++] = c; kb[kbLen] = 0; }
+    if (kbLen < kbLimit(kbSearch, kbName || kbChan || kbPass || kbRoom || kbAddName, kbCli)) { kb[kbLen++] = c; kb[kbLen] = 0; }
     if (c != ' ') shift = false;
     if (kbRoom) shift = false;
     if (kbChan || kbCli) shift = false;
@@ -3024,7 +3094,7 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
       if (screen == SCR_CHATS) { if (arg != chatsMode) { chatsMode = arg; scroll[SCR_CHATS] = 0; } }
       else if (screen == SCR_NODES) { if (arg != nodesMode) { nodesMode = arg; scroll[SCR_NODES] = 0; } }
       else if (screen == SCR_REPEATER) {
-        bool again = r.tab == arg;
+        bool again = r.tab == arg; if (!again) scroll[SCR_REPEATER] = 0;
         r.tab = arg;
         if (arg == 0 && (again || !r.haveStatus) && !r.busy) { a.type = ACT_REP_STATUS; memcpy(a.key, r.key, 6); }   // Status: tap again to refresh
         else if (arg == 1 && !r.haveNeigh && !r.busy) { a.type = ACT_REP_NEIGH; memcpy(a.key, r.key, 6); }
@@ -3045,7 +3115,9 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
         static int16_t kind[MM_MAX_NODES + MM_MAX_CONTACTS], idx[MM_MAX_NODES + MM_MAX_CONTACTS];
         int n = nodeRows(kind, idx);
         if (arg >= n) break;
-        openInfo(kind[arg] == 1 ? m.contacts[idx[arg]].key : m.nodes[idx[arg]].key);   // info first: where it is, what it is, then log in / message / map
+        const uint8_t* k = kind[arg] == 1 ? m.contacts[idx[arg]].key : m.nodes[idx[arg]].key;
+        if (selMode) { if (kind[arg] == 1 || m.nodes[idx[arg]].inContacts) toggleSel(k); break; }
+        openInfo(k);   // info first: where it is, what it is, then log in / message / map
       } else if (screen == SCR_NEWCHAT) {
         if (arg == 0) openKeyboard(KB_CHAN);
         else if (arg == 1) { scroll[SCR_CONTACTS] = 0; screen = SCR_CONTACTS; }
@@ -3110,11 +3182,32 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
       if (!m.gpsFix) { toast("No GPS fix yet: go outside"); break; }
       a.type = ACT_SEND_LOC; memcpy(a.key, screen == SCR_THREAD ? thKey : infoKey, 6); break;
     case H_LOCMENU: locMenu = !locMenu; break;
-    case H_DELASK: screen = SCR_DELCONTACT; break;
+    case H_DELASK: delMulti = false; screen = SCR_DELCONTACT; break;
+    case H_SELECT: selMode = true; nSel = 0; break;
+    case H_SELDONE: selMode = false; nSel = 0; break;
+    case H_SELALL: {   // everything saved on this tab; tap again to clear
+      static int16_t kind[MM_MAX_NODES + MM_MAX_CONTACTS], idx[MM_MAX_NODES + MM_MAX_CONTACTS];
+      int n = nodeRows(kind, idx), saved = 0;
+      for (int r = 0; r < n; r++) if (kind[r] == 1 || m.nodes[idx[r]].inContacts) saved++;
+      if (nSel >= saved) { nSel = 0; break; }
+      nSel = 0;
+      for (int r = 0; r < n; r++) if (kind[r] == 1 || m.nodes[idx[r]].inContacts) toggleSel(kind[r] == 1 ? m.contacts[idx[r]].key : m.nodes[idx[r]].key);
+      break;
+    }
+    case H_SELDEL: if (nSel) { delMulti = true; screen = SCR_DELCONTACT; } break;
+    case H_PLUS: screen = SCR_ADDMENU; break;
+    case H_ADDOPT:
+      if (arg == 0) { nodesMode = 3; scroll[SCR_NODES] = 0; screen = SCR_NODES; }
+      else if (arg == 1) openKeyboard(KB_ADDKEY);
+      else if (arg == 2) screen = SCR_QR;
+      else if (arg == 3) { a.type = ACT_ADVERT_ZERO; screen = SCR_NODES; }
+      else if (arg == 4) { a.type = ACT_ADVERT_FLOOD; screen = SCR_NODES; }
+      break;
+    case H_THNAME: openInfo(thKey); break;   // the name in a chat: their contact page (back comes back here)
     case H_WHEREINFO: personSel = false; openInfo(personKey); break;
     case H_WHEREDEL: personSel = false; a.type = ACT_DEL_WHERE; memcpy(a.key, personKey, 6); break;
     case H_SWITCHGO: a.type = ACT_SWITCH_FW; break;
-    case H_DELGO: a.type = ACT_DEL_CONTACT; memcpy(a.key, infoKey, 6); break;
+    case H_DELGO: if (delMulti) { a.type = ACT_DEL_SELECTED; delMulti = false; } else { a.type = ACT_DEL_CONTACT; memcpy(a.key, infoKey, 6); } break;
     case H_ROTPICK:
       if (arg == m.rot) { screen = SCR_TOOLS; break; }
       a.type = ACT_ROTATE; a.ch = arg; break;

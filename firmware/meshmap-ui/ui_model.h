@@ -247,7 +247,7 @@ enum MMActionType { ACT_NONE = 0, ACT_SEND_CHAN, ACT_SEND_DM, ACT_ADVERT_ZERO, A
                     ACT_JOIN_HASHTAG, ACT_ADD_PUBLIC,
                     ACT_REP_LOGIN, ACT_REP_STATUS, ACT_REP_NEIGH, ACT_REP_CLI, ACT_REP_OPEN, ACT_PIN_TOGGLE,
                     ACT_SAVER_PREVIEW, ACT_SET_CLOCK, ACT_PING_CLEAR, ACT_SET_TARGET, ACT_ROOM_LOGIN, ACT_ROOM_OPEN,
-                    ACT_SEND_LOC, ACT_ASK_LOC, ACT_TRACK_SET, ACT_LOC_ALLOW, ACT_DEL_CONTACT, ACT_DEL_WHERE };   // track: ch = minutes; allow: ch = 0/1
+                    ACT_SEND_LOC, ACT_ASK_LOC, ACT_TRACK_SET, ACT_LOC_ALLOW, ACT_DEL_CONTACT, ACT_DEL_WHERE, ACT_DEL_SELECTED, ACT_ADD_BY_KEY };   // track: ch = minutes; allow: ch = 0/1
 struct MMAction {
   MMActionType type = ACT_NONE;
   int16_t ch = -1;

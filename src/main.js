@@ -974,7 +974,8 @@ radio.addEventListener('contacts', ({ detail }) => {
   S.contacts = [...(S.contactsBy.meshcore || []), ...(S.contactsBy.meshtastic || [])];
   db.setMeta('contactsBy', S.contactsBy);
   drawContacts();
-  if (S.tab === 'chat' && !S.conv) { renderConvs(); renderContacts(); }
+  if (S.tab === 'chat' && !S.conv) renderConvs();
+  if (S.tab === 'nodes') { renderContacts(); updSelBar(); }
   if (S.tab === 'chat' && S.conv && S.conv.startsWith('dm:')) openConv(S.conv);
 });
 
@@ -1314,23 +1315,12 @@ $('#locBtn').onclick = () => {
   if (!S.conv || !S.conv.startsWith('dm:')) return;
   const id = S.conv.slice(3), c = contactById(id), name = c ? c.name : 'them';
   const box = modal(`<h3>Location</h3><p class="dim small">${S.fix ? `Your GPS: ${S.fix.lat.toFixed(5)}, ${S.fix.lon.toFixed(5)}` : 'No GPS fix on this phone yet.'}</p>
-    <div class="menuList"><button data-m="send" class="primary"${S.fix ? '' : ' disabled'}>Send my location</button><button data-m="ask">Ask ${esc(name)} where they are</button></div><button data-close class="wide">Close</button>`);
+    <div class="menuList"><button data-m="send" class="primary"${S.fix ? '' : ' disabled'}>Send my location</button></div><button data-close class="wide">Close</button>`);
   box.querySelector('[data-m="send"]').onclick = () => {
     if (!S.fix) return toast('No GPS fix yet');
     closeModal();
     $('#msgInput').value = `Location: ${S.fix.lat.toFixed(5)},${S.fix.lon.toFixed(5)}`;
     $('#composer').requestSubmit();
-  };
-  box.querySelector('[data-m="ask"]').onclick = async () => {
-    closeModal();
-    if (!radio.connected) return toast('Connect your radio first');
-    toast(`Asking ${name}...`);
-    try {
-      const loc = await radio.askLocation(id);
-      if (!loc) return toast(`${name} answered but doesn't share location with you`, 4000);
-      toast(`${name}: location updated`);
-      showWhere(name, loc.lat, loc.lon, 'just now');
-    } catch (e) { toast(`No answer from ${name}`); }
   };
 };
 $('#msgs').onclick = e => {
@@ -1443,7 +1433,7 @@ const NAV = { restoring: false };
 function backToReturn() {
   const r = S.returnTo; if (!r) return false;
   S.returnTo = null; NAV.restoring = true;
-  try { if (S.card) closeContactCard(); whereLayer.clearLayers(); if (r.conv) { openConv(r.conv); return true; } showTab('chat'); if (r.pane) setChatPane(r.pane); const c = contactById(r.contact); if (c) contactSheet(c); }
+  try { if (S.card) closeContactCard(); whereLayer.clearLayers(); if (r.conv) { openConv(r.conv); return true; } if (r.nodes) showTab('nodes'); else { showTab('chat'); if (r.pane) setChatPane(r.pane); } const c = contactById(r.contact); if (c) contactSheet(c); }
   finally { NAV.restoring = false; }
   return true;
 }
@@ -1808,7 +1798,7 @@ function showContact(c) {
   }, 60);
 }
 
-S.cFilter = 'all';
+S.cFilter = '1';   // Contacts tab: '1' people, '2' repeaters, '3' rooms
 function renderContacts() {
   const q = ($('#cSearch').value || '').trim().toLowerCase();
   let list = S.contacts.filter(c => inNet.contact(c) && (S.cFilter === 'all' || String(c.type) === S.cFilter) && (!q || c.name.toLowerCase().includes(q) || c.id.toLowerCase().startsWith(q)));
@@ -1845,7 +1835,7 @@ function contactSheet(c) {
     </div><button data-close class="wide">Close</button>`);
   const q = s => box.querySelector(`[data-m="${s}"]`);
   if (q('msg')) q('msg').onclick = () => { closeModal(); openConv('dm:' + c.id); };
-  if (q('map')) q('map').onclick = () => { closeModal(); const back = { pane: S.chatPane, contact: c.id }; showContact(c); S.returnTo = back; };
+  if (q('map')) q('map').onclick = () => { closeModal(); const back = S.tab === 'nodes' ? { nodes: true, contact: c.id } : { conv: S.conv && S.conv.startsWith('dm:') ? S.conv : null, contact: c.id }; showContact(c); S.returnTo = back; };
   if (q('del')) q('del').onclick = () => {
     if (!radio.connected) { toast('Connect your radio first'); return; }
     const b2 = modal(`<h3>Delete ${esc(c.name)}?</h3><p class="dim small">It's removed from your radio's contacts. You can add it again from its next advert.</p>
@@ -1893,14 +1883,13 @@ $('#cSelDel').onclick = () => {
   };
 };
 $('#cSearch').oninput = renderContacts;
-$('#cFilter').onclick = e => { const b = e.target.closest('button'); if (!b) return; S.cFilter = b.dataset.v; $$('#cFilter button').forEach(x => x.classList.toggle('on', x === b)); renderContacts(); };
 S.chatPane = 'direct';
 function setChatPane(v) {
   S.chatPane = v;
   $$('#chatSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
   $('#webBtn').classList.toggle('on', v === 'regional');
-  for (const p of ['chats', 'channels', 'direct', 'regional', 'contacts', 'rooms']) $('#pane-' + p).hidden = p !== v;
-  if (v === 'contacts') renderContacts(); else if (v === 'regional') renderRegions(); else if (v === 'rooms') renderRooms(); else renderConvs();
+  for (const p of ['chats', 'channels', 'direct', 'regional', 'rooms']) $('#pane-' + p).hidden = p !== v;
+  if (v === 'regional') renderRegions(); else if (v === 'rooms') renderRooms(); else renderConvs();
 }
 $('#chatSeg').onclick = e => { const b = e.target.closest('button'); if (b) setChatPane(b.dataset.v); };
 $('#webBtn').onclick = () => setChatPane(S.chatPane === 'regional' ? 'chats' : 'regional');
@@ -1934,7 +1923,7 @@ function showTab(t) {
   if (t === 'ham') renderHam();
   if (t === 'prep') showPrep(prepPane);
   if (t === 'setup') { renderData(); renderRadioSettings(); }
-  if (t === 'nodes') { renderHeard(); renderAdverts(); renderReps(); renderMyReps(); }
+  if (t === 'nodes') { const on = $('#nodesSeg button.on'); setNodesPane(on ? on.dataset.v : '1'); }
   if (t === 'theme') renderThemes();
   if (t === 'tools') renderTools();
 }
@@ -2297,7 +2286,7 @@ async function renderRadioSettings() {
     clearTimeout(S.pwT); S.pwT = setTimeout(() => radio.setTxPower(v).then(() => toast(`Power set to ${v} dBm`)).catch(e => toast('Power: ' + e.message)), 900);
   } }));
   const sw = $('#rsSwitches'); sw.innerHTML = '';
-  sw.append(toggleRow('Share my location when asked', 'Lets contacts tap "Ask location" and get this radio\'s GPS position. Off: it doesn\'t answer.', radio.locShareOn(), v => radio.setLocShare(v)));
+  // ("Share my location when asked" is gone with Ask location)
   sw.append(toggleRow('Auto-add contacts', 'Off: only contacts you add are saved (new ones show under Nodes). On: saves everyone who adverts.', !me.manualAddContacts, v => radio.setAutoAdd(v)));
   if (S.customVars === undefined) S.customVars = await radio.getCustomVars().catch(() => null);
   if (S.customVars && 'gps' in S.customVars) {
@@ -3402,12 +3391,43 @@ $('#toolGrid').onclick = e => {
 };
 
 // ---- nodes: adverts heard and repeaters ----
-$('#nodesSeg').onclick = e => {
-  const b = e.target.closest('button'); if (!b) return;
-  $$('#nodesSeg button').forEach(x => x.classList.toggle('on', x === b));
-  $('#nodesAdverts').hidden = b.dataset.v !== 'adverts'; $('#nodesReps').hidden = b.dataset.v !== 'repeaters';
-  if (b.dataset.v === 'adverts') { renderHeard(); renderAdverts(); } else { renderReps(); renderMyReps(); }
+// ---- Contacts: People / Repeaters / Rooms (saved contacts) and Heard (adverts) ----
+function setNodesPane(v) {
+  $$('#nodesSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  const heard = v === 'adverts';
+  if (S.cSel) { S.cSel = null; }
+  $('#pane-contacts').hidden = heard; $('#nodesAdverts').hidden = !heard; $('#nodesReps').hidden = v !== '2';
+  $('#cSelect').hidden = heard;
+  if (heard) { renderHeard(); renderAdverts(); return; }
+  S.cFilter = v; renderContacts(); updSelBar();
+  if (v === '2') { renderReps(); renderMyReps(); }
+}
+$('#nodesSeg').onclick = e => { const b = e.target.closest('button'); if (b) setNodesPane(b.dataset.v); };
+// + on Contacts: every way to add someone
+$('#cPlus').onclick = () => {
+  const mc = !radio.isMt;
+  const box = modal(`<h3>Add a contact</h3><div class="optList">
+    <button class="opt" data-a="heard"><b>From Heard</b><span>Nodes your radio heard but you haven't added</span></button>
+    ${mc ? `<button class="opt" data-a="code"><b>Scan or paste their code</b><span>Their QR code (scan with your camera), a meshcore:// link or a 64-character key</span></button>
+    <button class="opt" data-a="qr"><b>Show my QR code</b><span>They scan it to add you</span></button>` : ''}
+    <button class="opt" data-a="near"><b>Advert nearby</b><span>Radios in range can add you</span></button>
+    ${mc ? `<button class="opt" data-a="flood"><b>Advert flood</b><span>Across the whole mesh (use sparingly)</span></button>` : ''}
+  </div><button data-close class="wide link">Close</button>`);
+  box.onclick = async e => {
+    const a = e.target.closest('[data-a]'); if (!a) return;
+    closeModal();
+    const k = a.dataset.a;
+    if (k === 'heard') setNodesPane('adverts');
+    else if (k === 'code') $('#addContact').click();
+    else if (k === 'qr') $('#shareMe').click();
+    else if (k === 'near' || k === 'flood') {
+      if (needRadio()) return;
+      try { await radio.advert(k === 'flood'); toast(k === 'flood' ? 'Flood advert sent across the mesh' : 'Advert sent to nearby radios'); } catch (err) { toast('Failed: ' + (err.message || err)); }
+    }
+  };
 };
+// a chat's name: their contact page (closing it lands back in the chat)
+$('#threadTitle').onclick = () => { if (!S.conv || !S.conv.startsWith('dm:')) return; const c = contactById(S.conv.slice(3)); if (c) contactSheet(c); };
 function renderAdverts() {
   const list = S.contacts.filter(c => inNet.contact(c) && c.lastAdvert).sort((a, b) => b.lastAdvert - a.lastAdvert).slice(0, 80);
   $('#advertList').innerHTML = list.length ? list.map(c => {

@@ -12,9 +12,10 @@
 ## Main screens
 
 - **Home:** your radio, battery, what it's hearing, and recent messages.
-- **Chat:** DMs, Channels, Rooms and Contacts, each with its own unread count. Tap a contact for Message, Show on map or Delete.
+- **Chat:** DMs, Channels and Rooms, each with its own unread count. Tap the name at the top of a chat to open their contact page.
+- **Contacts:** People, Repeaters, Rooms and Heard (nodes you heard but haven't added). Tap someone for Message, Show on map or Delete; **Select** to delete several; **＋ Add** to scan or paste a code, show your QR, or advert.
 - **Map:** start mapping and drive or walk. Meshscout pings on a private channel and records which repeaters heard you, and how well. The map turns into a coverage heatmap.
-- **Nodes:** repeaters and other nodes you've heard. Log in to your own repeaters to see status and neighbors and to change settings.
+- **Repeaters** (in Contacts): log in to your own repeaters to see status and neighbors and to change settings.
 - **Tools:** Advert, Live (internet feed, labeled), Waterfall, Drives, Share contact (QR), Radio settings, Ham, Prep, Theme, Settings, Backup, About.
 
 ## Tips

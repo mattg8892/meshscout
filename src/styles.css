@@ -557,3 +557,8 @@ body.net-mt #chatSeg [data-v="regional"], body.net-mt #webBtn { display: none; }
 .aboutRows b { text-align: right; font-weight: 600; }
 .aboutRows a { color: var(--acc); }
 .aboutRows b { overflow-wrap: anywhere; min-width: 0; }
+/* Contacts: Select and + Add under the tabs */
+.cActions { margin: 8px 0 4px; gap: 8px; justify-content: flex-end; }
+.cActions .addBtn { flex: 0 0 auto; min-width: 0; padding: 0 16px; }
+#threadTitle { cursor: pointer; }
+.optList .opt { display: flex; flex-direction: column; align-items: flex-start; text-align: left; }

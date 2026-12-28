@@ -1065,7 +1065,7 @@ void UITask::loadTracked() {
       struct { uint8_t key[6]; uint8_t mins; char name[24]; } e;
       if (f.read((uint8_t*)&e, sizeof(e)) != sizeof(e)) break;
       e.name[23] = 0;
-      MMWhere& w = g_model.whereFor(e.key, e.name); w.trackMin = e.mins; w.nextAsk = millis() + 20000 + i * 3000;   // after the radio settles
+      (void)e;   // tracking is switched off for now: old saved entries are ignored
     }
   }
   f.close();
@@ -1448,6 +1448,37 @@ void UITask::doAction(const MMAction& a) {
         break;
       }
       _view->toast("Pin removed");
+      break;
+    }
+    case ACT_DEL_SELECTED: {   // Contacts > Select > Delete N
+      MMModel& m = g_model; int done = 0;
+      for (int k = 0; k < _view->nSel; k++) {
+        const uint8_t* key = _view->selKeys[k];
+        ContactInfo* c = the_mesh->lookupContactByPubKey(key, 6);
+        if (!c || !the_mesh->removeContact(*c)) continue;
+        done++;
+        for (int i = 0; i < m.nContacts; i++) if (!memcmp(m.contacts[i].key, key, 6)) { memmove(&m.contacts[i], &m.contacts[i + 1], sizeof(MMContact) * (m.nContacts - i - 1)); m.nContacts--; break; }
+        for (int i = 0; i < m.nNodes; i++) if (!memcmp(m.nodes[i].key, key, 6)) m.nodes[i].inContacts = false;
+        for (int i = 0; i < m.nWhere; i++) if (!memcmp(m.where[i].key, key, 6)) { memmove(&m.where[i], &m.where[i + 1], sizeof(MMWhere) * (m.nWhere - i - 1)); m.nWhere--; break; }
+      }
+      if (done) meshmapMarkContactsDirty();
+      _view->nSel = 0; _view->selMode = false; _view->screen = SCR_NODES;
+      char t[40]; snprintf(t, sizeof(t), "Deleted %d contact%s", done, done == 1 ? "" : "s"); _view->toast(t);
+      break;
+    }
+    case ACT_ADD_BY_KEY: {   // "64-hex-key name": add a person by their code
+      if (!a.text || strlen(a.text) < 66) break;
+      ContactInfo nc; memset(&nc, 0, sizeof(nc));
+      uint8_t pk[PUB_KEY_SIZE];
+      if (!mesh::Utils::fromHex(pk, PUB_KEY_SIZE, String(a.text).substring(0, 64).c_str())) { _view->toast("That code didn't work"); break; }
+      if (the_mesh->lookupContactByPubKey(pk, PUB_KEY_SIZE)) { _view->toast("Already in your contacts"); break; }
+      nc.id = mesh::Identity(pk);
+      char nm[32]; cleanText(nm, sizeof(nm), a.text + 65); strncpy(nc.name, nm, sizeof(nc.name) - 1);
+      nc.type = ADV_TYPE_CHAT; nc.out_path_len = OUT_PATH_UNKNOWN;   // no route yet: first messages go by flood
+      nc.lastmod = the_mesh->getRTCClock()->getCurrentTime();
+      if (!the_mesh->addContact(nc)) { _view->toast("Contact list full"); break; }
+      meshmapMarkContactsDirty(); _nextPlaces = 0;
+      char t[48]; snprintf(t, sizeof(t), "Added %s", nm); _view->toast(t);
       break;
     }
     case ACT_DEL_CONTACT: {
