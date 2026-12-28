@@ -17,7 +17,7 @@ Newest first. Versions match the file names on the [Releases page](../../release
 - **Message sound** with volume (T-Deck speaker). New, so tell us if it's too quiet or loud.
 - Map: the All / Drive ping count now looks like a button.
 
-**App v1.8**
+**App v1.7**
 - ⚙ on Chat and Contacts opens their settings.
 - Auto-add by type; **key backup / restore** to a file.
 - Contact page: **Find route**, **Reset route**, **Share nearby**.
