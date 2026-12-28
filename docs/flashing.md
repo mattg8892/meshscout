@@ -75,7 +75,7 @@ The screen stays dark in download mode. That's normal.
 Each side keeps its own settings, keys and contacts. The radio starts in MeshCore.
 
 **T-Deck**
-- **MeshCore → Meshtastic:** Tools → **To Meshtastic** → **Switch**.
+- **MeshCore → Meshtastic:** Tools → **Meshtastic** → **Switch**.
 - **Meshtastic → MeshCore:** Settings → Reboot → **Switch to MeshCore**. Or turn it on and, while the screen flashes (the first ~4 seconds), push the trackball in for 1 second. Don't hold the trackball while turning it on: that's download mode.
 
 **Heltec V4**

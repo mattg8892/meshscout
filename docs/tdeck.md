@@ -37,7 +37,7 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
   - **Tap the name** at the top to open their contact page.
   - **📍** sends your location (needs a GPS fix). They get a card they can tap to see you on their map.
   - **delivered** under your message means it reached them.
-  - **Tap a message** someone sent to see its **path**: the repeaters it came through ("Bob > AQUA > LRA Mt Pleasant > you"). Names show when the radio knows which repeater it was; otherwise you see its 2-letter ID.
+  - **Tap a message** someone sent to see its **path**: the repeaters it came through, numbered in order. Names show when the radio knows which repeater it was; otherwise you see its 2-letter ID in grey.
 
 ## Map
 
@@ -48,6 +48,7 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 - **Ping** sends one coverage ping. **Auto** pings by itself as you move, starting with a ping right away.
 - **All: N / Drive: N** (bottom): tap to switch between all your pings and **this drive only**. Turning on Auto starts a new drive.
 - **Side buttons:** zoom in/out, center on me, light/dark map, map settings.
+- **Big map** (button in the bottom-left corner): the map fills the whole screen. Ping and Auto float in the corner. Tap the button again, or press Back / Esc, to go back. The top bar, battery and counts are hidden while it's on.
 - **Your dot** turns into an **arrow** pointing the way you're going while you move. The T-Deck has no compass, so standing still it's a dot.
 - **Repeaters** with a location show as purple pins. They get smaller as you zoom out so they don't crowd the map, but never disappear.
 - **People's pins** (a shared location): tap one for **Info** or **Delete**. Pins stay until that person sends a newer location.
@@ -99,9 +100,9 @@ Open the repeater → **Log in** with its admin password:
 |---|---|
 | Advert here / Advert flood | Announce yourself nearby / across the mesh |
 | Display | Brightness and screensaver |
-| Share contact | Your QR code |
-| Controls / Touch setup | Trackball style / calibrate the touch screen |
-| To Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |
+| My contact | Your QR code |
+| Controls / Touch | Trackball style / calibrate the touch screen |
+| Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |
 | **Settings** | Five tabs: **Radio** (name, preset, power, path hash size) · **Contacts** (auto-add by type, location in your adverts) · **Chat** (message sound and volume, region / flood scope) · **Phone** (pairing PIN: new each restart, or fixed) · **Backup** (save / restore your key on the SD card) |
 | Rotate | Pick which way up the screen is |
 | Theme | Default, Night, Neon, Kirby, Military, Survivalist, Teal, Desert |
@@ -112,7 +113,7 @@ Open the repeater → **Log in** with its admin password:
 
 ## Dual boot: MeshCore ⇄ Meshtastic
 
-- **To Meshtastic:** Tools → **To Meshtastic** → **Switch**.
+- **To Meshtastic:** Tools → **Meshtastic** → **Switch**.
 - **Back to MeshCore:** in Meshtastic, Settings → Reboot → **Switch to MeshCore**. Or turn the T-Deck on and, while the screen flashes (the first ~4 seconds), push the trackball in for 1 second.
 - Each side keeps its own settings, contacts and keys.
 - **Meshtastic GPS:** on its Home screen, long-press the location icon to turn GPS on. Until it gets a fix, its map sits on London.

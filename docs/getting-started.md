@@ -36,14 +36,14 @@ Follow **[Flashing](flashing.md)**. For a brand-new radio, use the **FULL-instal
 ### A3. First boot
 
 1. Unplug the T-Deck and plug it back in (or switch it off and on). You'll see the Meshscout splash, then **Home**.
-2. **Touch setup:** if taps land in the wrong place, go to **Tools → Touch setup** and tap the targets.
+2. **Touch setup:** if taps land in the wrong place, go to **Tools → Touch** and tap the targets.
 3. **Trackball:** roll it to move the highlight, click it to press. You can switch between two trackball styles under **Tools → Controls**.
 
 ### A4. Set the radio up
 
-1. **Tools → Radio setup.**
+1. **Tools → Settings** (Radio tab).
 2. **Name:** what other people will see (for example your call sign or first name).
-3. **Radio preset:** **USA/Canada**. In Tools, the Radio setup tile should then say *USA/Canada*, not *Custom*.
+3. **Radio preset:** **USA/Canada**. In Tools, the Settings tile should then say *USA/Canada*, not *Custom*.
 4. Leave TX power at its default unless you know you need less.
 
 ### A5. Say hello to the mesh

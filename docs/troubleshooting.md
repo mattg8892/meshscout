@@ -19,7 +19,7 @@ Unplug it and plug it back in, or press reset. If you were in download mode, it 
 ## Radio and mesh
 
 **I hear nothing / nobody hears me**
-1. Check the radio settings. Everyone near you must match exactly: **USA/Canada = 910.525 MHz · 62.5 kHz · SF 7 · CR 5**. On the T-Deck, the Radio setup tile in Tools should say *USA/Canada*.
+1. Check the radio settings. Everyone near you must match exactly: **USA/Canada = 910.525 MHz · 62.5 kHz · SF 7 · CR 5**. On the T-Deck, the Settings tile in Tools should say *USA/Canada*.
 2. Send an **Advert flood** (Tools), then wait a few minutes.
 3. Get higher and clear of buildings. LoRa is line-of-sight. A window or a few feet of height makes a big difference.
 4. Check the antenna is screwed on. Never transmit without one.
@@ -35,7 +35,7 @@ New contacts are added by hand by default. Check **Tools → Settings → Radio 
 
 ## T-Deck
 
-**Taps land in the wrong place** → **Tools → Touch setup**.
+**Taps land in the wrong place** → **Tools → Touch**.
 
 **I can't pair my phone / it asks for a PIN** → The PIN is on the T-Deck's **Tools** screen ("Phone PIN"). It changes each time the T-Deck restarts, unless you set a fixed one in **Settings → Phone**.
 

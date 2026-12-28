@@ -53,7 +53,7 @@ struct MMTiles {
 // things you can press (recorded while drawing; taps and the trackball both use them)
 enum MMHit : uint8_t { H_NONE = 0, H_NAV, H_BACK, H_SEG, H_ROW, H_ADD, H_NEWCHAT, H_SEARCH, H_COMPOSE, H_SEND,
   H_PASS, H_LOGIN, H_GUEST, H_PIN, H_REFRESH, H_FIND, H_CMD, H_CMDLINE, H_CMDSEND,
-  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_PING, H_AUTO, H_DELPING, H_CARD,
+  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_MAPBIG, H_PING, H_AUTO, H_DELPING, H_CARD,
   H_TOOL, H_THEME, H_SL_SPREAD, H_SL_JOIN, H_SL_KEEP, H_SL_SPOT, H_SL_POWER, H_STEP, H_APPLY, H_APPLYCUSTOM,
   H_NAME, H_REGION, H_HASH,
   H_SAVER, H_SL_BRIGHT, H_SL_SAVERT, H_SL_OFF, H_PREVIEW, H_TARGET, H_TARGETROW, H_FOUNDADD, H_RLOGIN, H_RGUEST, H_RPASS, H_SUGGEST, H_BALLMODE, H_TOUCHCAL, H_CLOCK, H_CLKSTEP, H_CLKSET, H_CLEARPINGS, H_CLEARGO, H_CANCEL,
@@ -252,6 +252,7 @@ private:
   void card(int x, int y, int w, int h, uint16_t c);
   void button(int x, int y, int w, int h, const char* label, uint16_t bg, uint16_t fg);
   int wrap(const char* s, int maxW, const AAFont* f, char lines[][64], int maxLines);
+  int para(int cx, int y, int w, const char* s, const AAFont* f, uint16_t c, int lh, int maxLines = 3);
   void ago(uint32_t ms, char* out);
   const char* keyAt(int x, int y, int& kx, int& kw, int& row);
 };

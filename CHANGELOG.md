@@ -6,6 +6,15 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**T-Deck v1.8 · V4 v1.8**
+- **Big map:** a button in the map's bottom-left corner makes the map fill the screen (Ping and Auto float in the corner). Back / Esc or the button again to leave.
+- Smaller GPS and ping-result labels on the map.
+- Message path is now a numbered list, one repeater per line.
+- Screen cleanup: no more cut-off or overlapping text. Contacts' bottom buttons no longer cover the list; long names wrap or use the full row; confirm pages wrap.
+- Tools tiles renamed so they all fit: **My contact**, **Touch**, **Meshtastic**.
+- Boot screen: removed the "photo this for Claude" line.
+
+
 **T-Deck v1.7 · V4 v1.7**
 - **Settings** (was Radio setup) with tabs: Radio · Contacts · Chat · Phone · Backup. Each page's ⚙ opens its own settings.
 - Tap a message to see its **path** (the repeaters it came through).
