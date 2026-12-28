@@ -1829,12 +1829,14 @@ function contactSheet(c) {
   const canMsg = c.type === 1 || c.type === 3 || c.net === 'meshtastic';
   const box = modal(`<h3>${esc(c.name)}</h3><div class="kv">${rows.map(([k, v]) => `<span>${k}</span><div>${esc(String(v))}</div>`).join('')}</div>
     <div class="menuList" style="margin-top:10px">
+      ${mc && c.type === 2 ? '<button data-m="login" class="primary">Log in</button>' : ''}
       ${canMsg ? '<button data-m="msg" class="primary">Message</button>' : ''}
       ${c.lat != null ? '<button data-m="map">Show on map</button>' : ''}
       ${mc ? '<button data-m="del" class="danger">Delete contact</button>' : ''}
     </div><button data-close class="wide">Close</button>`);
   const q = s => box.querySelector(`[data-m="${s}"]`);
   if (q('msg')) q('msg').onclick = () => { closeModal(); openConv('dm:' + c.id); };
+  if (q('login')) q('login').onclick = () => { closeModal(); openAdmin(c.id, c.name); };   // repeater admin, straight from Contacts
   if (q('map')) q('map').onclick = () => { closeModal(); const back = S.tab === 'nodes' ? { nodes: true, contact: c.id } : { conv: S.conv && S.conv.startsWith('dm:') ? S.conv : null, contact: c.id }; showContact(c); S.returnTo = back; };
   if (q('del')) q('del').onclick = () => {
     if (!radio.connected) { toast('Connect your radio first'); return; }
