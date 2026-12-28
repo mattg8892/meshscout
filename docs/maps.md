@@ -25,14 +25,14 @@ A 32 GB card is plenty.
 
 ## 3. Copy the maps
 
-1. Create a folder named `maps` at the top level of the card.
-2. Unzip **all four parts** into it (7-Zip works well). You should end up with:
+1. Unzip **all four parts** straight onto the card itself (the top level, like `E:\`), **not** into a folder. The zips already contain the `maps` folder. With 7-Zip: select all four zips → right-click → 7-Zip → **Extract files...** → set "Extract to" to the card (`E:\`) and **clear the folder name box** under it. If it asks about overwriting `README.txt`, choose **Yes to All**.
+2. You should end up with:
    ```
    maps/
      meshmap/
        5/ 6/ 7/ … 14/
    ```
-   If the unzip adds an extra folder level, move `meshmap` so it sits directly inside `maps`.
+   If you see `maps/maps/...` or `Meshscout-US-streets-part01/maps/...`, the unzip added a folder level: move the inner `maps` folder to the top of the card.
 3. Expect this to take a while (often a few hours), because there are millions of small files. Let it finish.
 
 Put the card in the radio and open the map. If it shows the wrong place, wait for a GPS fix.
