@@ -1,0 +1,76 @@
+name: Meshscout T-Deck dual-boot firmware
+# One T-Deck image with Meshtastic (touch UI, app0) and MeshCore with Meshscout's screen (app1),
+# each with its own filesystem. Same layout and switch logic as the Heltec V4 dual-boot build.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tdeck-dualboot-firmware.yml', 'firmware/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: meshmap }
+      - uses: actions/checkout@v4
+        with: { repository: meshcore-dev/MeshCore, path: MeshCore }
+      - uses: actions/checkout@v4
+        with: { repository: meshtastic/firmware, ref: v2.8.3.65961e2, path: mt, submodules: recursive }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-tdeck-dualboot-v1
+      - name: Tools
+        run: pip install -U platformio esptool==4.8.1
+      - name: Patch
+        run: |
+          cd MeshCore && python3 ../meshmap/firmware/spectrum_patch.py && python3 ../meshmap/firmware/dualboot_meshcore.py && python3 ../meshmap/firmware/meshmap_ui_patch.py && cd ..
+          cd mt && python3 ../meshmap/firmware/dualboot_meshtastic.py && cd ..
+      - name: Build MeshCore
+        working-directory: MeshCore
+        env:
+          PLATFORMIO_BUILD_FLAGS: -D MESHMAP_DUALBOOT=1 -D MESHMAP_BUILD=${{ github.run_number }}
+        run: pio run -e LilyGo_TDeck_meshmap_ui
+      - name: Build Meshtastic
+        working-directory: mt
+        run: |
+          pio pkg install -e t-deck-tft
+          python3 ../meshmap/firmware/dualboot_meshtastic_ui.py
+          pio run -e t-deck-tft
+      - name: Merge
+        run: |
+          mkdir -p out
+          MC=MeshCore/.pio/build/LilyGo_TDeck_meshmap_ui
+          MT=mt/.pio/build/t-deck-tft
+          MTAPP=$(ls $MT/firmware-*.bin | grep -v factory | head -1)
+          echo "Meshtastic app: $MTAPP"
+          python3 meshmap/firmware/dualboot_parttable.py meshmap/firmware/dualboot_16MB.csv out/partitions.bin
+          B=b${{ github.run_number }}
+          python3 meshmap/firmware/dualboot_merge.py $MT/bootloader.bin out/partitions.bin $MTAPP $MC/firmware.bin out/TDeck-dualboot-$B-FULL-erase-0x0.bin meshcore
+          cp $MC/firmware.bin out/TDeck-dualboot-$B-UPDATE-0x650000.bin
+          cp $MTAPP out/TDeck-dualboot-$B-meshtastic-only-0x10000.bin
+          cp $MC/firmware.elf out/TDeck-dualboot-$B-debug.elf
+          rm out/partitions.bin
+          ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tdeck-dualboot-b${{ github.run_number }}
+          name: T-Deck dual-boot firmware (MeshCore + Meshtastic) - build ${{ github.run_number }}
+          prerelease: false
+          make_latest: false
+          body: |
+            Meshtastic + MeshCore (with Meshscout's screen) on one T-Deck / T-Deck Plus. Each keeps its own settings, keys and contacts. Starts in MeshCore.
+            INSTALL (wipes the radio: export your MeshCore key first if you want to keep it):
+              Erase, then flash TDeck-dualboot-b${{ github.run_number }}-FULL-erase-0x0.bin at 0x0.
+            UPDATE without erasing: TDeck-dualboot-b${{ github.run_number }}-UPDATE-0x650000.bin at 0x650000 (MeshCore side), or the meshtastic-only file at 0x10000.
+            SWITCH:
+              MeshCore -> Meshtastic: Tools -> "To Meshtastic".
+              Meshtastic -> MeshCore: Settings -> Reboot -> "Switch to MeshCore". Or turn it on and, while the screen flashes (first 4 s), push the trackball in for 1 s.
+              (Don't hold the trackball while turning it on: that's download mode.)
+            Don't update either side with the normal web flasher or OTA: that overwrites this layout.
+          files: out/*

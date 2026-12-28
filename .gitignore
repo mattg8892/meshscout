@@ -1,0 +1,15 @@
+node_modules/
+www/
+android/app/build/
+android/build/
+android/.gradle/
+android/local.properties
+android/app/src/main/assets/public/
+android/capacitor-cordova-android-plugins/build/
+*.jks
+keystore.properties
+
+# signing key: only ever in GitHub secrets
+*.keystore
+*.jks
+android/app/release.keystore

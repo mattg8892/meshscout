@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Meshscout 2</string>
+    <string name="title_activity_main">Meshscout 2</string>
+    <string name="package_name">com.mattg.meshmap</string>
+    <string name="custom_url_scheme">com.mattg.meshscout2</string>
+</resources>

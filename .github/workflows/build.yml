@@ -1,0 +1,72 @@
+name: Android app
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'android/**', 'build.mjs', 'package.json', 'package-lock.json', 'capacitor.config.json', '.github/workflows/build.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Build web app
+        env: { MESHSCOUT_BUILD: '${{ github.run_number }}' }
+        run: |
+          npm ci
+          npm run build
+          npx cap sync android
+
+      - name: Signing key (from repo secrets, never stored in the repo)
+        if: env.KS != ''
+        env: { KS: '${{ secrets.ANDROID_KEYSTORE_B64 }}' }
+        run: echo "$KS" | base64 -d > android/app/release.keystore
+      - name: Build APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/release/app-release.apk "Meshscout-b${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Meshscout-${{ github.run_number }}
+          path: Meshscout*.apk
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: app-b${{ github.run_number }}
+          name: Meshscout app - build ${{ github.run_number }}
+          body: |
+            Android app. Download Meshscout-b${{ github.run_number }}.apk on your phone and open it to install (allow installs from your browser if Android asks). Newer builds install over older ones.
+            Change: ${{ github.event.head_commit.message }}
+            Setup guide: https://github.com/mattg8892/meshscout#readme
+          files: Meshscout*.apk
+          make_latest: true
+          draft: false

@@ -1,0 +1,97 @@
+name: Heltec V4 dual-boot firmware
+# One image with Meshtastic (app0) and MeshCore companion (app1, with the spectrum command),
+# each on its own filesystem. Switch with MeshMap's button or by holding PRG while the LED
+# blinks at power-on. See firmware/dualboot_*.py.
+on:
+  workflow_dispatch:
+    inputs:
+      all_boards:
+        description: 'Also build the plain V4 and stock-TFT images'
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dualboot-firmware.yml', 'firmware/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # Pushes build only the V4 TFT UI image (saves Actions minutes); run by hand with all_boards for the rest.
+        board: ${{ fromJSON(inputs.all_boards && '[{"name":"heltec_v4","mc":"heltec_v4_companion_radio_ble","mt":"heltec-v4"},{"name":"heltec_v4_tft","mc":"heltec_v4_tft_companion_radio_ble","mt":"heltec-v4-tft"},{"name":"heltec_v4_tft_ui","mc":"heltec_v4_tft_meshmap_ui","mt":"heltec-v4-tft"}]' || '[{"name":"heltec_v4_tft_ui","mc":"heltec_v4_tft_meshmap_ui","mt":"heltec-v4-tft"}]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: meshmap }
+      - uses: actions/checkout@v4
+        with: { repository: meshcore-dev/MeshCore, path: MeshCore }
+      - uses: actions/checkout@v4
+        with: { repository: meshtastic/firmware, ref: v2.8.3.65961e2, path: mt, submodules: recursive }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-dualboot-${{ matrix.board.name }}-v1
+      - name: Tools
+        run: pip install -U platformio esptool==4.8.1
+      - name: Patch
+        run: |
+          cd MeshCore && python3 ../meshmap/firmware/spectrum_patch.py && python3 ../meshmap/firmware/dualboot_meshcore.py && python3 ../meshmap/firmware/meshmap_ui_patch.py && cd ..
+          cd mt && python3 ../meshmap/firmware/dualboot_meshtastic.py && cd ..
+      - name: Build MeshCore
+        working-directory: MeshCore
+        env:
+          PLATFORMIO_BUILD_FLAGS: -D MESHMAP_DUALBOOT=1 -D MESHMAP_BUILD=${{ github.run_number }}
+        run: pio run -e ${{ matrix.board.mc }}
+      - name: Build Meshtastic
+        working-directory: mt
+        run: |
+          pio pkg install -e ${{ matrix.board.mt }}
+          python3 ../meshmap/firmware/dualboot_meshtastic_ui.py
+          pio run -e ${{ matrix.board.mt }}
+      - name: Merge
+        run: |
+          mkdir -p out
+          MC=MeshCore/.pio/build/${{ matrix.board.mc }}
+          MT=mt/.pio/build/${{ matrix.board.mt }}
+          MTAPP=$(ls $MT/firmware-*.bin | grep -v factory | head -1)
+          echo "Meshtastic app: $MTAPP"
+          python3 meshmap/firmware/dualboot_parttable.py meshmap/firmware/dualboot_16MB.csv out/partitions.bin
+          python3 meshmap/firmware/dualboot_merge.py $MT/bootloader.bin out/partitions.bin $MTAPP $MC/firmware.bin out/V4-dualboot-${{ matrix.board.name }}-b${{ github.run_number }}-FULL-erase-0x0.bin meshcore
+          cp $MC/firmware.bin out/V4-dualboot-${{ matrix.board.name }}-b${{ github.run_number }}-UPDATE-0x650000.bin
+          cp $MTAPP out/V4-dualboot-${{ matrix.board.name }}-b${{ github.run_number }}-meshtastic-only-0x10000.bin
+          rm out/partitions.bin
+          echo "MCSHA=$(git -C MeshCore rev-parse --short HEAD)" >> $GITHUB_ENV
+          echo "MTSHA=$(git -C mt rev-parse --short HEAD)" >> $GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dualboot-${{ matrix.board.name }}
+          path: out/*
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v4-dualboot-b${{ github.run_number }}
+          name: Heltec V4 dual-boot firmware (MeshCore + Meshtastic) - build ${{ github.run_number }}
+          prerelease: false
+          make_latest: false
+          body: |
+            Meshtastic + MeshCore on one Heltec V4. Each side keeps its own settings, keys and contacts. Starts in MeshCore.
+            heltec_v4_tft_ui = V4 with the touch screen, running Meshscout's screen on the MeshCore side.
+            FIRST INSTALL (wipes the radio): erase, then flash the -FULL-erase-0x0.bin file at 0x0.
+            UPDATE MeshCore side (keeps settings): the -UPDATE-0x650000.bin file at 0x650000, no erase.
+            UPDATE Meshtastic side: the -meshtastic-only-0x10000.bin file at 0x10000, no erase.
+            SWITCH: Meshscout app -> Settings -> Radio -> Switch to Meshtastic / MeshCore, or power on and hold PRG while the LED blinks fast.
+            Don't use the stock Meshtastic/MeshCore web flashers or OTA on this radio: they overwrite the dual-boot layout.
+            Step-by-step guide: https://github.com/mattg8892/meshscout/blob/main/docs/flashing.md
+          files: out/*

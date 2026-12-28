@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- coverage blob -->
+    <path android:fillColor="#4B2A8C" android:pathData="M54,30a26,26 0,1 0,0.1 0z"/>
+    <path android:fillColor="#F08A5D" android:pathData="M54,38a18,18 0,1 0,0.1 0z"/>
+    <path android:fillColor="#F7E463" android:pathData="M54,45a11,11 0,1 0,0.1 0z"/>
+    <!-- tower -->
+    <path android:fillColor="#FFFFFF" android:strokeColor="#0B1433" android:strokeWidth="2.5"
+        android:pathData="M54,40 L64,72 L44,72 Z"/>
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:strokeLineCap="round"
+        android:pathData="M42,36 A16,16 0,0 1,66 36 M36,30 A24,24 0,0 1,72 30"/>
+</vector>

@@ -1,0 +1,24 @@
+import { create, toBinary } from '@bufbuild/protobuf';
+import { Mesh, Portnums, Channel, Config } from '@meshtastic/protobufs';
+import { MtRadio, mtId } from '../src/meshtastic.js';
+const ev = [];
+const r = new MtRadio((t, d) => ev.push([t, d]));
+const fr = v => create(Mesh.FromRadioSchema, { payloadVariant: v });
+const P = Portnums.PortNum;
+r.onFromRadio(fr({ case: 'myInfo', value: create(Mesh.MyNodeInfoSchema, { myNodeNum: 0x11111111 }) }));
+r.onFromRadio(fr({ case: 'nodeInfo', value: create(Mesh.NodeInfoSchema, { num: 0x11111111, user: { longName: 'Matt V4', shortName: 'MV4' }, deviceMetrics: { batteryLevel: 80, voltage: 4.05 } }) }));
+r.onFromRadio(fr({ case: 'nodeInfo', value: create(Mesh.NodeInfoSchema, { num: 0x22222222, user: { longName: 'Home Base', shortName: 'HB', role: 2 }, position: { latitudeI: 425800000, longitudeI: -878500000 }, lastHeard: 1797000000, hopsAway: 1 }) }));
+r.onFromRadio(fr({ case: 'nodeInfo', value: create(Mesh.NodeInfoSchema, { num: 0x333333ab, user: { longName: 'Austin MT', shortName: 'AUS' }, hopsAway: 0 }) }));
+r.onFromRadio(fr({ case: 'channel', value: create(Channel.ChannelSchema, { index: 0, role: 1, settings: { name: '' } }) }));
+r.onFromRadio(fr({ case: 'channel', value: create(Channel.ChannelSchema, { index: 1, role: 2, settings: { name: 'Family' } }) }));
+r.onFromRadio(fr({ case: 'config', value: create(Config.ConfigSchema, { payloadVariant: { case: 'lora', value: { modemPreset: 0, hopLimit: 3 } } }) }));
+r.publishContacts(); r.publishChannels();
+const pkt = (o, port, payload) => create(Mesh.MeshPacketSchema, { ...o, payloadVariant: { case: 'decoded', value: create(Mesh.DataSchema, { portnum: port, payload, ...(o.data || {}) }) } });
+r.onFromRadio(fr({ case: 'packet', value: pkt({ from: 0x333333ab, to: 0xFFFFFFFF, channel: 1, id: 77, rxSnr: 6.25, rxRssi: -90, hopStart: 3, hopLimit: 2, relayNode: 0x22 }, P.TEXT_MESSAGE_APP, new TextEncoder().encode('hello family')) }));
+r.onFromRadio(fr({ case: 'packet', value: pkt({ from: 0x333333ab, to: 0x11111111, channel: 0, id: 78, rxSnr: 9, hopStart: 3, hopLimit: 3 }, P.TEXT_MESSAGE_APP, new TextEncoder().encode('dm test')) }));
+// traceroute reply
+r.pending = { pid: 555, heard: new Map(), sentAt: Date.now(), t: Date.now(), lat: 1, lon: 1, done: v => ev.push(['pingDone', v]) };
+const rd = toBinary(Mesh.RouteDiscoverySchema, create(Mesh.RouteDiscoverySchema, { route: [0x333333ab], snrTowards: [24, 30], snrBack: [20, 22] }));
+r.onFromRadio(fr({ case: 'packet', value: pkt({ from: 0x22222222, to: 0x11111111, id: 99, rxSnr: 5.5, hopStart: 3, hopLimit: 2, data: { requestId: 555 } }, P.TRACEROUTE_APP, rd) }));
+for (const [t, d] of ev) console.log(t, JSON.stringify(d, (k, v) => typeof v === 'bigint' ? String(v) : v).slice(0, 260));
+console.log('self', JSON.stringify(r.self), 'battery', r.battery);

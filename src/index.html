@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Meshscout</title>
+<link rel="stylesheet" href="leaflet.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-theme="default">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-home" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8.5 9 2.5l7 6M4 7.5V15h3.5v-4h3v4H14V7.5"/></symbol><symbol id="i-chat" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h13v9h-7l-4 3v-3h-2z"/></symbol><symbol id="i-map" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 16s5-4.6 5-8.5a5 5 0 0 0-10 0C4 11.4 9 16 9 16z"/><circle cx="9" cy="7.5" r="1.8"/></symbol><symbol id="i-nodes" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="3.5" r="2"/><circle cx="3.5" cy="14" r="2"/><circle cx="14.5" cy="14" r="2"/><path d="M8 5.3 4.5 12.2M10 5.3l3.5 6.9M5.5 14h7"/></symbol><symbol id="i-tools" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 2.2a3.6 3.6 0 0 0-3.3 4.9L2.6 12.7a1.4 1.4 0 0 0 2 2l5.6-5.6a3.6 3.6 0 0 0 4.9-3.3l-2.1 2.1-2-.5-.5-2z"/></symbol><symbol id="i-left" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11.5 3.5 6 9l5.5 5.5"/></symbol><symbol id="i-right" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 3.5 12 9l-5.5 5.5"/></symbol><symbol id="i-plus" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3.5v11M3.5 9h11"/></symbol><symbol id="i-search" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5"/><path d="m12 12 3.5 3.5"/></symbol><symbol id="i-radio" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="2"/><path d="M9 7v8.5M5.5 15.5h7M5 2.5 3.5 5 5 7.5M13 2.5l1.5 2.5L13 7.5"/></symbol><symbol id="i-flood" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="5" r="2"/><path d="M9 7v8.5M5.5 15.5h7M5 2.5 3.5 5 5 7.5M13 2.5l1.5 2.5L13 7.5M2.5 1.5 1 5l1.5 3.5M15.5 1.5 17 5l-1.5 3.5"/></symbol><symbol id="i-live" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="2"/><path d="M5.2 5.2a5.4 5.4 0 0 0 0 7.6M12.8 5.2a5.4 5.4 0 0 1 0 7.6M3 3a8.5 8.5 0 0 0 0 12M15 3a8.5 8.5 0 0 1 0 12"/></symbol><symbol id="i-wave" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 9h2l1.5-5 2.5 10 2.5-12 2.5 10 1.5-3h2.5"/></symbol><symbol id="i-drive" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15V5.5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2V15M3 11h12M5.5 13.5h1M11.5 13.5h1"/></symbol><symbol id="i-ham" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="10" height="10.5" rx="1.5"/><path d="M6 2.5v3M7 9h4M7 12h4"/></symbol><symbol id="i-prep" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2 2 15.5h14z"/><path d="M9 7.5v4M9 13.5v.2"/></symbol><symbol id="i-settings" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="2.4"/><path d="M9 1.8v2M9 14.2v2M1.8 9h2M14.2 9h2M3.9 3.9l1.4 1.4M12.7 12.7l1.4 1.4M3.9 14.1l1.4-1.4M12.7 5.3l1.4-1.4"/></symbol><symbol id="i-theme" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="14" height="12" rx="2"/><path d="M9 3v12"/><path d="M2.6 3.6h6v10.8h-6z" fill="currentColor"/></symbol><symbol id="i-qr" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="5.5" height="5.5"/><rect x="10.5" y="2" width="5.5" height="5.5"/><rect x="2" y="10.5" width="5.5" height="5.5"/><path d="M10.5 10.5h2v2h-2zM14 14h2v2h-2zM12.5 12.5h1.5v1.5"/></symbol><symbol id="i-backup" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2.5v9M5.5 8 9 11.5 12.5 8M3 13v2.5h12V13"/></symbol><symbol id="i-logo" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="3.6" r="2"/><circle cx="3.3" cy="13.6" r="2"/><circle cx="14.7" cy="13.6" r="2"/><path d="M8 5.4 4.3 11.8M10 5.4l3.7 6.4M5.3 13.6h7.4"/></symbol><symbol id="i-target" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="6.5"/><circle cx="9" cy="9" r="3.5"/><circle cx="9" cy="9" r="1" fill="currentColor"/></symbol><symbol id="i-trash" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5h12M7 4.5V3h4v1.5M4.5 4.5l1 11h7l1-11"/></symbol></defs></svg>
+
+<!-- ============ STATUS BAR ============ -->
+<header id="top">
+  <span class="brand"><svg class="ic"><use href="#i-logo"/></svg></span>
+  <button id="radioChip" class="chip"><i class="dot"></i><span id="radioText">Connect radio</span></button>
+  <span id="mapChip" class="chip quiet" hidden title="Mapping"><i class="dot rec"></i><span class="mapLbl">Mapping</span></span>
+  <span id="gpsChip" class="chip quiet"><span id="gpsText">GPS…</span></span>
+  <button id="netPill" class="chip netPill">MeshCore</button>
+  <b id="radioBatt" hidden></b>
+  <button id="gearBtn" class="chip gear" aria-label="Settings" hidden>⚙</button>
+</header>
+
+<!-- ============ HOME ============ -->
+<section class="view" id="view-dash">
+  <div class="dashGrid">
+    <div class="card trafficCard">
+      <div class="cardHead">
+        <b id="tmTitle">Traffic monitor</b>
+        <span class="meta tmRate" id="tmRate"></span>
+        <div class="seg segSm" id="tmSeg"><button data-v="traffic" class="on">Traffic</button><button data-v="wf">Waterfall</button></div>
+      </div>
+      <div id="tmPane">
+        <div class="tmScale"><span>now</span><span>2 min</span></div>
+        <canvas id="tmCanvas"></canvas>
+        <p class="meta tmLast" id="tmLast">Listening for traffic…</p>
+      </div>
+      <div class="wfmCard" id="wfMini" hidden>
+        <div class="cardHead"><span class="meta wfmMeta"></span><span class="link wfmOpen">Full screen ›</span></div>
+        <canvas class="wfmSpec"></canvas>
+        <canvas class="wfmFall"></canvas>
+      </div>
+    </div>
+
+    <div class="card mini" id="miniWrap"><div id="miniMap"></div>
+      <span class="miniHint">Tap for full map</span>
+      <div class="miniBtns"><button class="primary mapBtn">Start mapping</button><button class="pingBtn" aria-label="Ping now"><svg class="ic"><use href="#i-radio"/></svg></button></div>
+      <div class="miniBar">
+        <div class="stats" id="liveStats"></div>
+        <div class="nextPing" hidden><div class="npBar"><i></i></div><span class="npTxt"></span></div>
+        <p id="lastResult" class="miniLast"></p>
+        <span id="mapCardState" hidden></span>
+      </div>
+    </div>
+
+    <div class="quick">
+      <button id="qAdvert"><svg class="ic"><use href="#i-radio"/></svg><span>Advert</span></button>
+      <button id="qChat"><svg class="ic"><use href="#i-chat"/></svg><span>Message</span></button>
+      <button id="qLive"><svg class="ic"><use href="#i-live"/></svg><span>Live</span></button>
+      <button id="qDrives"><svg class="ic"><use href="#i-drive"/></svg><span>Drives</span></button>
+    </div>
+
+    <div class="card">
+      <div class="cardHead"><b>Messages</b><button class="link" data-go="chat">Open chat ›</button></div>
+      <div id="dashMsgs"></div>
+    </div>
+
+    <div class="card">
+      <div class="cardHead"><b>Packet log</b><span class="meta" id="feedRate"></span></div>
+      <div id="feed" class="feed"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ LIVE ============ -->
+<section class="view" id="view-live" hidden>
+  <div class="modeSeg live"><button data-mode="map">Coverage</button><button data-mode="live">Live</button><button data-mode="log">Drives</button></div>
+  <div class="liveHead">
+    <span id="livePill" class="livePill"><i></i> LIVE</span>
+    <button id="liveSrc" class="srcPill">CoreScope + my radio</button>
+    <span id="livePkt" class="meta">0 pkt/min</span>
+  </div>
+  <div id="liveSrcMenu" class="menu srcMenu" hidden>
+    <p class="menuHead">Show live data from</p>
+    <button data-src="both"><b>CoreScope and my radio</b><span>The full picture: the region's live traffic plus your own radio.</span></button>
+    <button data-src="scope"><b>CoreScope only</b><span>No radio needed. Everything comes from CoreScope.</span></button>
+    <button data-src="radio"><b>My radio only</b><span>CoreScope is never contacted. Shows what your radio hears.</span></button>
+    <button id="liveRegions" class="regBtn"><b>🌐 Pick regions…</b><span>Chicagoland, Michigan, Minneapolis, Florida and more. Up to 4 at once.</span></button>
+    <button id="liveSrcClose" class="link" style="margin-top:6px">Cancel</button>
+  </div>
+  <div class="liveBody">
+    <div class="liveFeed"><div id="liveCards"></div></div>
+    <div class="liveMapWrap">
+      <div id="liveMap"></div>
+      <button id="liveFeedToggle" class="feedTog">‹</button>
+      <div id="liveBanner" class="liveBanner" hidden></div>
+      <div class="liveCtl">
+        <button id="liveZoomIn" class="round">+</button>
+        <button id="liveZoomOut" class="round">−</button>
+        <button id="liveMe" class="round">➤</button>
+        <button id="livePause" class="round">❚❚</button>
+        <button id="liveDay" class="round dayBtn">DAY</button>
+        <button id="liveAdvert" class="round" aria-label="Send advert">📣</button>
+        <button id="liveWf" class="round" aria-label="Packet waterfall">〰</button>
+      </div>
+      <div id="advPanel" class="advPanel" hidden></div>
+      <div id="liveLegend" class="liveLegend"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ MAP ============ -->
+<section class="view" id="view-map" hidden>
+  <div id="map"></div>
+  <div class="modeSeg"><button data-mode="map">Coverage</button><button data-mode="live">Live</button><button data-mode="log">Drives</button></div>
+  <div id="mapTools">
+    <button id="layersBtn" class="round" aria-label="Map style">◩</button>
+    <button id="followBtn" class="round" aria-label="Center on me">◎</button>
+  </div>
+  <div id="layerMenu" class="menu" hidden>
+    <div class="seg" id="lmSeg"><button data-lm="layers" class="on">Layers</button><button data-lm="style">Style</button><button data-lm="legend">Legend</button></div>
+    <div id="lmLayers">
+    <p class="menuHead">Map</p>
+    <div class="seg" id="baseSeg"><button data-v="dark">Dark</button><button data-v="streets">Streets</button><button data-v="topo">Topo</button><button data-v="sat">Satellite</button></div>
+    <p class="menuHead">Show</p>
+    <div class="toggles" id="showToggles"><button data-k="heat">Coverage</button><button data-k="tx">Pings</button><button data-k="rx">Heard</button><button data-k="reps">Repeaters</button><button data-k="est">Guesses</button><button data-k="people">Contacts</button><button data-k="hills">Hills</button><button data-k="ham">Ham</button></div>
+    <p class="menuHead">Data</p>
+    <div class="seg" id="scopeSeg"><button data-v="all">All drives</button><button data-v="session">This drive</button></div>
+    </div>
+    <div id="lmStyle" hidden>
+    <p class="menuHead">Coverage colors <span class="dim">weak → strong</span></p>
+    <div id="palPick" class="palPick"></div>
+    <div id="heatOpacity"></div>
+    <div id="heatSteppers"></div>
+    </div>
+    <div id="lmLegend" hidden>
+    <div class="legend">
+      <span><svg width="16" height="14" viewBox="0 0 22 20"><path d="M11 1L21 19H1Z" fill="#fff" stroke="#33363c" stroke-width="2"/></svg>Repeater, known spot</span>
+      <span><svg width="17" height="15" viewBox="0 0 24 22"><path d="M12 2L22 20H2Z" fill="rgba(255,159,67,.25)" stroke="#ff9f43" stroke-width="2.2" stroke-dasharray="3.5 2.5"/></svg>Repeater, guessed spot</span>
+      <span><i style="background:#35d46a"></i>Ping heard</span>
+      <span><i id="legDead"></i>Ping not heard</span>
+      <span><i style="background:#a07cff;width:8px;height:8px"></i>Traffic heard</span>
+      <span><span class="hamIcon" style="display:inline-block"><span style="width:16px;height:16px;font-size:9px">📻</span></span>Ham repeater</span>
+    </div>
+    <p class="dim small" style="margin-top:8px">Coverage glow: weak → strong in your chosen colors (Style). Dashed lines and ? markers are estimates.</p>
+    </div>
+  </div>
+  <div id="contactCard" class="ccard" hidden></div>
+  <div id="routeBanner" class="banner" hidden><span id="routeText"></span><button id="routeBack" hidden>‹ Chat</button><button id="routeClose">✕</button></div>
+  <section id="sheet">
+    <div class="stats" id="liveStats2"></div>
+    <div class="nextPing" hidden><div class="npBar"><i></i></div><span class="npTxt"></span></div>
+    <div class="actions"><button class="primary mapBtn">Start mapping</button><button class="pingBtn">Ping now</button></div>
+  </section>
+</section>
+
+
+<!-- ============ CHAT ============ -->
+<section class="view panel" id="view-chat" hidden>
+  <div id="convList">
+    <div class="chatTop"><div class="seg segTabs" id="chatSeg"><button data-v="direct" class="on">DMs<i class="tabBadge" id="bd-direct" hidden></i></button><button data-v="channels">Channels<i class="tabBadge" id="bd-channels" hidden></i></button><button data-v="rooms">Rooms<i class="tabBadge" id="bd-rooms" hidden></i></button><button data-v="contacts">Contacts</button></div><button id="webBtn" class="webBtn" data-v="regional" title="Internet view (CoreScope)">🌐</button></div>
+
+    <div class="searchBox chatSearchTop"><svg class="ic"><use href="#i-search"/></svg><input id="chatFind" class="chatSearch" placeholder="Search" autocomplete="off"></div>
+
+    <div id="pane-chats" class="cpane" hidden>
+      <div class="searchBox"><svg class="ic"><use href="#i-search"/></svg><input id="chatSearch" class="chatSearch" placeholder="Search chats" autocomplete="off"></div>
+      <div class="chips" id="chatChips"><button data-f="all" class="on">All</button><button data-f="unread">Unread</button><button data-f="ch">Channels</button><button data-f="dm">Direct</button></div>
+      <div id="chatList"></div>
+      <p class="dim small chatHint">Long-press a chat to pin it to the top.</p>
+      <button id="newChat" class="fab" title="New chat"><svg class="ic"><use href="#i-plus"/></svg></button>
+    </div>
+
+    <div id="pane-channels" class="cpane" hidden>
+      <div id="chanList"></div>
+      <button id="addChannel" class="wide addBtn">＋ Add a channel</button>
+    </div>
+
+    <div id="pane-direct" class="cpane">
+      <div id="dmList"></div>
+      <button id="newDm" class="wide addBtn">＋ New message</button>
+      <input id="dmSearch" hidden><div id="dmPick" hidden></div>
+    </div>
+
+    <div id="pane-regional" class="cpane" hidden>
+      <div class="netNote">🌐 <b>From the internet, not your radio.</b> These messages come from CoreScope servers, which collect what other people's stations heard. Read-only: nothing here goes into your radio chats, and nothing you send goes through the internet.</div>
+      <div id="regionList"></div>
+    </div>
+
+    
+    <div id="pane-rooms" class="cpane" hidden>
+      <div id="roomList"></div>
+    </div>
+
+    <div id="pane-contacts" class="cpane" hidden>
+      <div class="row"><button id="addContact" class="addBtn">＋ Add contact</button><button id="shareMe" class="addBtn">Share my contact</button><button id="cSelect" class="addBtn">☑ Select</button></div>
+      <input id="cSearch" hidden>
+      <div class="seg" id="cFilter"><button data-v="all" class="on">All</button><button data-v="1">People</button><button data-v="2">Repeaters</button><button data-v="3">Rooms</button></div>
+      <p class="dim small" id="cCount"></p>
+      <div class="row" id="cSelBar" hidden><button id="cSelAll">Select all</button><button class="danger" id="cSelDel" disabled>Delete</button><button id="cSelDone">Done</button></div>
+      <div id="contactList"></div>
+    </div>
+  
+  </div>
+
+  <div id="thread" hidden>
+    <div class="threadHead"><button id="backConv" class="round small">‹</button><div style="flex:1;min-width:0"><b id="threadTitle"></b><div class="meta" id="threadSub"></div></div><button id="threadInfo" class="infoBtn" hidden>📍</button><button id="threadMenu" class="infoBtn">⋯</button></div>
+    <div id="msgs"></div>
+    <div id="roomBar" class="roomBar" hidden></div>
+    <form id="composer"><button type="button" id="locBtn" class="infoBtn" hidden title="Location">📍</button><input id="msgInput" placeholder="Message" autocomplete="off" maxlength="140"><span id="charCount" class="meta"></span><button class="primary">Send</button></form>
+    <div id="readOnlyBar" class="readOnly" hidden></div>
+  </div>
+
+</section>
+
+<div id="modal" class="modal" hidden><div class="modalBox" id="modalBox"></div></div>
+
+<!-- ============ NODES ============ -->
+<section class="view panel" id="view-nodes" hidden>
+  <div class="seg segTabs" id="nodesSeg"><button data-v="adverts" class="on">Adverts</button><button data-v="repeaters">Repeaters</button></div>
+  <div id="nodesAdverts">
+    <h2>Heard right now</h2>
+    <div class="card flat"><div id="heardList"></div></div>
+    <h2>Recent adverts</h2>
+    <div id="advertList"></div>
+  </div>
+  <div id="nodesReps" hidden>
+  <h2>My repeaters</h2>
+  <p class="dim small">Your own repeaters: manage, ping or find them. Tap ☆ on any repeater to add it.</p>
+  <div id="myReps"></div>
+
+  <h2>Repeaters</h2>
+  <p class="dim small">Locations fill in from your radio's contacts and adverts heard. Add others by hand.</p>
+  <div id="setReps"></div>
+  <div class="col"><button id="syncContacts" class="wide">Reload contacts from radio</button><button id="lookupOnline" class="wide">Place unknown repeaters from MeshCore map</button></div>
+  <div id="repList"></div>
+  <form id="repForm" class="form">
+    <input id="rId" placeholder="ID, like 666CD9" autocomplete="off" required>
+    <input id="rName" placeholder="Name (optional)" autocomplete="off">
+    <div class="row"><input id="rLat" placeholder="Latitude" inputmode="decimal" required><input id="rLon" placeholder="Longitude" inputmode="decimal" required></div>
+    <div class="row"><button type="button" id="rHere">Use my spot</button><button class="primary">Add repeater</button></div>
+  </form>
+
+
+  </div>
+</section>
+
+<!-- ============ TOOLS ============ -->
+<section class="view panel" id="view-tools" hidden>
+  <div class="toolGrid" id="toolGrid">
+    <button data-tool="advert"><svg class="ic"><use href="#i-radio"/></svg><b>Advert</b><span>Tell nodes you're here</span></button>
+    <button data-tool="live"><svg class="ic"><use href="#i-live"/></svg><b>Live</b><span>Region traffic</span></button>
+    <button data-tool="waterfall"><svg class="ic"><use href="#i-wave"/></svg><b>Waterfall</b><span>Every packet</span></button>
+    <button data-tool="drives"><svg class="ic"><use href="#i-drive"/></svg><b>Drives</b><span>Mapping sessions</span></button>
+    <button data-tool="share"><svg class="ic"><use href="#i-qr"/></svg><b>Share contact</b><span>QR code</span></button>
+    <button data-tool="radio"><svg class="ic"><use href="#i-settings"/></svg><b>Radio</b><span id="toolRadioSub">Name, power, preset</span></button>
+    <button data-tool="ham"><svg class="ic"><use href="#i-ham"/></svg><b>Ham</b><span>Repeaters, airports</span></button>
+    <button data-tool="prep"><svg class="ic"><use href="#i-prep"/></svg><b>Prep</b><span>Guide, pantry, ICE</span></button>
+    <button data-tool="theme"><svg class="ic"><use href="#i-theme"/></svg><b>Theme</b><span id="toolThemeSub">Default</span></button>
+    <button data-tool="settings"><svg class="ic"><use href="#i-settings"/></svg><b>Settings</b><span>Mapping, display, data</span></button>
+    <button data-tool="backup"><svg class="ic"><use href="#i-backup"/></svg><b>Backup</b><span>Export, import</span></button>
+    <button data-tool="about"><svg class="ic"><use href="#i-logo"/></svg><b>About</b><span id="toolVer">Meshscout</span></button>
+  </div>
+</section>
+
+<!-- ============ ABOUT ============ -->
+<section class="view panel" id="view-about" hidden>
+  <div class="titleRow"><button class="back" data-back="tools" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>About</h1></div>
+  <div class="aboutHead"><svg class="ic aboutLogo"><use href="#i-logo"/></svg><div><b>Meshscout</b><div class="meta" id="aboutVer"></div></div></div>
+  <p class="aboutBy">Built by Matthew Gleason with Claude</p>
+  <p class="dim">See where your mesh really reaches, and keep talking when there's no cell service. Meshscout maps LoRa mesh coverage as you drive or walk, and gives you chat, contacts and repeater tools that work radio-to-radio, no internet needed.</p>
+  <div class="aboutRows" id="aboutRadio"></div>
+  <h2>Credits</h2>
+  <div class="aboutRows">
+    <div><span>Radio firmware</span><b>MeshCore (MIT) · Meshtastic (GPL-3.0)</b></div>
+    <div><span>Radio library</span><b>meshcore.js by Liam Cottle (MIT)</b></div>
+    <div><span>Maps on the radio</span><b>© OpenStreetMap contributors (ODbL)</b></div>
+    <div><span>Maps in the app</span><b>Esri, HERE, Garmin, © OpenStreetMap contributors</b></div>
+    <div><span>Map engine</span><b>Leaflet (BSD-2)</b></div>
+    <div><span>App shell</span><b>Capacitor (MIT)</b></div>
+    <div><span>Airports</span><b>OurAirports (public domain)</b></div>
+    <div><span>Font</span><b>DM Sans (SIL OFL)</b></div>
+  </div>
+  <h2>Open source</h2>
+  <div class="aboutRows">
+    <div><span>License</span><b>GPL-3.0, free and open source</b></div>
+    <div><span>Code, firmware, maps</span><b><a href="https://github.com/mattg8892/meshscout" target="_blank" rel="noopener">mattg8892/meshscout on GitHub</a></b></div>
+  </div>
+  <p class="dim small">Chats go radio to radio. Anything that comes from the internet (Live, airport list, map tiles) is labeled.</p>
+</section>
+
+<!-- ============ THEME ============ -->
+<section class="view panel" id="view-theme" hidden>
+  <div class="titleRow"><button class="back" data-back="tools" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>Theme</h1></div>
+  <p class="dim small">Same layout in every theme, only the colors change. The map keeps its own colors.</p>
+  <div id="themeList" class="themeList"></div>
+</section>
+
+<!-- ============ HAM ============ -->
+<section class="view panel" id="view-ham" hidden>
+  <div class="titleRow"><button class="back" data-back="tools" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>Ham radio</h1></div>
+  <div class="seg" id="hamSeg"><button data-h="reps" class="on">📻 Repeaters</button><button data-h="listen">🎧 Listen</button></div>
+  <div id="listenPane" hidden>
+    <div id="listenIntro"></div>
+    <h2>✈ Airports near you</h2>
+    <p class="dim small" id="airStatus"></p>
+    <input id="airSearch" class="pSearch" placeholder="Search airport name, city or code" autocomplete="off">
+    <div id="airList"></div>
+    <button id="airUpdate" class="wide">Download / update airport frequencies</button>
+    <p class="dim small">Airport data: OurAirports.com (public domain). It can be out of date; pilots use official FAA charts.</p>
+    <h2>Always worth a listen</h2>
+    <div id="listenFixed"></div>
+  </div>
+  <div id="repsPane">
+  <p class="dim small" id="hamStatus"></p>
+  <div class="hamBar"><input id="hamSearch" placeholder="Search call, city or frequency" autocomplete="off">
+    <div class="seg" id="hamBand"><button data-b="all" class="on">All</button><button data-b="2m">2m</button><button data-b="70cm">70cm</button><button data-b="fm">FM only</button></div></div>
+  <div id="hamList"></div>
+  <p class="dim small">Repeater data: HearHam.com open listing, saved on your phone for offline use. Listings can be out of date: if one doesn't answer, try the next.</p>
+  <button id="hamUpdate" class="wide">Download / update repeater list</button>
+  </div>
+</section>
+
+
+<!-- ============ PREP ============ -->
+<section class="view panel" id="view-prep" hidden>
+  <div class="titleRow"><button class="back" data-back="tools" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>Prep</h1></div>
+  <div class="seg" id="prepSeg"><button data-p="guide" class="on">Guide</button><button data-p="plants">Plants</button><button data-p="tools">Tools</button><button data-p="pantry">Pantry<i class="badge" id="pantryBadge" hidden></i></button><button data-p="ice">ICE</button></div>
+  <div class="prepPane" id="pp-guide">
+    <input id="guideSearch" class="pSearch" placeholder="Search: water, fire, bleeding…" autocomplete="off">
+    <div id="guideList"></div>
+    <p class="dim small">Saved in the app, works with no signal. Numbers follow CDC/EPA/USDA, NWS, FEMA/Ready.gov and Red Cross/AHA guidance. Not a substitute for training.</p>
+  </div>
+  <div class="prepPane" id="pp-plants" hidden>
+    <label class="small dim">Region</label><select id="plantRegion" class="pSelect"></select>
+    <input id="plantSearch" class="pSearch" placeholder="Search: grape, berry, hemlock…" autocomplete="off">
+    <div id="plantList"></div>
+  </div>
+  <div class="prepPane" id="pp-tools" hidden>
+    <div class="hamCard"><b>Food & water for your household</b><div id="calcFood"></div><div id="calcFoodOut"></div></div>
+    <div class="hamCard"><b>Bleach for drinking water</b><div id="calcBleach"></div><div id="calcBleachOut"></div></div>
+  </div>
+  <div class="prepPane" id="pp-pantry" hidden>
+    <p class="dim small">What you have stored, with expiration dates. Meshscout reminds you 30 days before anything expires so you can use it and replace it.</p>
+    <div id="pantryList"></div>
+    <form id="pantryForm" class="form hamCard">
+      <b>Add item</b>
+      <input id="pName" placeholder="Item, like canned chili or AA batteries" required autocomplete="off">
+      <div class="row"><input id="pQty" placeholder="Qty" inputmode="decimal" style="flex:0 0 70px"><input id="pUnit" placeholder="Unit (cans, gal, lb)" autocomplete="off"></div>
+      <div class="row"><label class="small dim" style="flex:0 0 auto;align-self:center">Expires</label><input id="pExp" type="date"></div>
+      <div class="seg" id="pWhere"><button type="button" data-w="Home" class="on">Home</button><button type="button" data-w="Car">Car</button><button type="button" data-w="Go-bag">Go-bag</button><button type="button" data-w="Cabin">Cabin</button></div>
+      <button class="primary">Add</button>
+    </form>
+  </div>
+  <div class="prepPane" id="pp-ice" hidden>
+    <p class="dim small">In Case of Emergency cards for each person: medications, allergies, conditions and who to call. Stored only on this phone and readable with no signal. Show the card to a responder.</p>
+    <div id="iceList"></div>
+    <button id="iceAdd" class="wide">+ Add a person</button>
+  </div>
+</section>
+
+
+<!-- ============ DRIVES ============ -->
+<section class="view panel" id="view-log" hidden>
+  <div class="modeSeg inline"><button data-mode="map">Coverage</button><button data-mode="live">Live</button><button data-mode="log">Drives</button></div>
+  <div class="titleRow"><button class="back" data-back="map" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>Drives</h1></div>
+  <div id="sessionList"></div>
+  <h2>Recent points</h2>
+  <div id="recentList"></div>
+</section>
+
+
+<!-- ============ SETUP ============ -->
+<section class="view panel" id="view-setup" hidden>
+  <div class="titleRow"><button class="back" data-back="tools" aria-label="Back"><svg class="ic"><use href="#i-left"/></svg></button><h1>Settings</h1></div>
+  <div class="seg" id="setupSeg"><button data-v="app" class="on">App</button><button data-v="radio">Radio</button></div>
+  <div id="setupApp">
+  <h2>Mapping</h2>
+  <div id="setMapping"></div>
+  <div id="battRow"><span class="meta">Checking…</span></div>
+
+  <h2>Map display</h2>
+  <div id="setDisplay"></div>
+
+  <h2>Messages</h2>
+  <div id="setMsgs"></div>
+
+  <h2>Live regions</h2>
+  <p class="dim small">Live traffic from regional CoreScope servers, run by local mesh groups. Pick up to 4 at once. Meshscout only reads from them; nothing from your radio is sent.</p>
+  <div id="regionPick"></div>
+  <div class="rs"><label>Add another server</label>
+    <div class="row"><input id="scopeUrl" autocomplete="off" inputmode="url" placeholder="https://corescope.example.org"><button id="scopeSave" style="flex:0 0 auto">Add</button></div></div>
+  <div id="liveSteppers"></div>
+
+  <h2>Data &amp; backup</h2>
+  <p id="dataInfo" class="dim"></p>
+  <div class="col">
+    <button id="exportJson" class="wide">Export backup (all data)</button>
+    <button id="exportKml" class="wide">Export for Google Earth (KML)</button>
+    <label class="wide filebtn">Import backup or MeshMapper log<input type="file" id="importFile" hidden></label>
+    <button id="wipePings" class="wide danger">Delete all coverage pings</button>
+    <button id="wipe" class="wide danger">Delete all data</button>
+  </div>
+  <p class="dim small" id="version"></p>
+  <button id="openAbout" class="wide">ⓘ About Meshscout</button>
+  </div>
+  <div id="setupRadio" hidden>
+    <div id="rsOffline" class="lcard"><b>Radio not connected</b><p class="dim small">Connect to change name, transmit power, location, GPS and more.</p><button id="rsConnect" class="primary wide">Connect radio (Bluetooth)</button></div>
+    <div class="lcard" id="netCard"><b>🌐 Connect over network</b>
+      <p class="dim small">For a MeshCore radio flashed as <b>Companion (WiFi)</b> and left at home. Use its address on your home network, or its Tailscale address when you're away. Never open this port to the whole internet: anyone who reaches it controls the radio.</p>
+      <div class="row"><input id="netHost" placeholder="e.g. 192.168.1.50 or 100.x.x.x" autocomplete="off" autocapitalize="off" style="flex:1"><input id="netPort" type="number" value="5000" style="width:84px"></div>
+      <button id="netConnect" class="wide" style="margin-top:8px">Connect over network</button></div>
+  <p id="radioInfo" class="dim">Not connected.</p>
+  <div id="mtSettings" hidden>
+    <p class="radioNote">Ⓜ Meshtastic radio</p>
+    <div id="mtInfo"></div>
+    <p class="dim small">Change Meshtastic settings in the official Meshtastic app for now. Meshscout reads them when it connects.</p>
+    <h2>Coverage ping target</h2>
+    <p class="dim small">Meshtastic has no dedicated repeaters to answer pings, so while mapping Meshscout trace-routes to one node you pick, like your home or office node. Each reply shows the route and the signal both ways.</p>
+    <div id="mtTargetList"></div>
+  </div>
+  <div id="rsCommon" class="col" hidden style="margin:8px 0"><button id="rsSetup" class="wide">📻 Run radio setup</button><button id="rsSwitchFw" class="wide">🔁 Switch firmware (dual-boot radios)</button></div>
+    <div id="radioSettings" hidden>
+    <div class="rs">
+      <label>Name</label>
+      <div class="row"><input id="rsName" maxlength="30" autocomplete="off"><button id="rsNameSave" style="flex:0 0 auto">Save</button></div>
+    </div>
+    <div id="rsPower"></div>
+    <div class="rs">
+      <label>Location in adverts</label>
+      <p class="meta" id="rsLoc"></p>
+      <div class="row"><button id="rsLocPhone">Use phone GPS</button><button id="rsLocClear">Hide location</button></div>
+    </div>
+    <div class="switches" id="rsSwitches"></div>
+    <div id="rsNet"></div>
+    <div class="rs">
+      <label>Radio preset</label>
+      <p class="meta" id="rsRadio"></p>
+      <details><summary class="meta">Change frequency settings</summary>
+        <p class="meta">Every node you talk to must use the same settings. USA/Canada is 910.525 MHz, 62.5 kHz, SF7, CR5.</p>
+        <div class="row"><input id="rsFreq" inputmode="decimal" placeholder="MHz"><input id="rsBw" inputmode="decimal" placeholder="BW kHz"></div>
+        <div class="row" style="margin-top:8px"><input id="rsSf" inputmode="numeric" placeholder="SF"><input id="rsCr" inputmode="numeric" placeholder="CR"></div>
+        <div class="row" style="margin-top:8px"><button id="rsPreset">USA/Canada preset</button><button id="rsRadioSave" class="danger">Apply</button></div>
+      </details>
+    </div>
+    <div class="col" style="margin-top:12px">
+      <div class="row"><button id="rsAdvert">Send advert</button><button id="rsFlood">Flood advert</button></div>
+      <div class="row"><button id="rsClock">Sync clock</button><button id="rsReboot" class="danger">Reboot radio</button></div>
+    </div>
+  </div>
+  <div class="row" style="margin-top:12px"><button id="forgetRadio">Forget saved radio</button></div>
+
+  </div>
+</section>
+
+
+<nav id="tabs">
+  <button data-tab="dash" class="on"><svg class="ic"><use href="#i-home"/></svg><span>Home</span></button>
+  <button data-tab="chat"><svg class="ic"><use href="#i-chat"/></svg><span>Chat</span><i class="badge" id="chatBadge" hidden></i></button>
+  <button data-tab="map"><svg class="ic"><use href="#i-map"/></svg><span>Map</span></button>
+  <button data-tab="nodes"><svg class="ic"><use href="#i-nodes"/></svg><span>Nodes</span></button>
+  <button data-tab="tools"><svg class="ic"><use href="#i-tools"/></svg><span>Tools</span></button>
+</nav>
+
+<div id="infoSheet" class="infoSheet" hidden><button class="isClose" aria-label="Close">✕</button><div class="isBody"></div></div>
+<div id="toast" role="status"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

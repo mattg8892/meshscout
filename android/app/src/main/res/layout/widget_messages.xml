@@ -1,0 +1,13 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_bg" android:padding="10dp">
+    <TextView android:id="@+id/w_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="Meshscout · Messages" android:textColor="#EEF1FF" android:textSize="13sp" android:textStyle="bold" android:paddingBottom="4dp"/>
+    <TextView android:id="@+id/w_m1" style="@style/WidgetMsg"/>
+    <TextView android:id="@+id/w_m2" style="@style/WidgetMsg"/>
+    <TextView android:id="@+id/w_m3" style="@style/WidgetMsg"/>
+    <TextView android:id="@+id/w_m4" style="@style/WidgetMsg"/>
+    <TextView android:id="@+id/w_m5" style="@style/WidgetMsg"/>
+    <TextView android:id="@+id/w_asof" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="end"
+        android:textColor="#6A75B0" android:textSize="10sp"/>
+</LinearLayout>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="meshmap_bg">#3c3f46</color>
+    <string name="capacitor_background_geolocation_notification_channel_name">Coverage mapping</string>
+    <string name="capacitor_background_geolocation_notification_icon">drawable/ic_tracking</string>
+    <string name="capacitor_background_geolocation_notification_color">#F7E463</string>
+    <style name="WidgetMsg">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textColor">#f2f2f2</item>
+        <item name="android:textSize">12.5sp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingTop">2dp</item>
+    </style>
+    <string name="widget_live_desc">Live mesh map with your latest messages</string>
+    <string name="widget_status_desc">Radio battery, signal and traffic</string>
+    <string name="widget_messages_desc">Your latest mesh messages</string>
+    <string name="widget_mapping_desc">Start or stop wardriving with one tap</string>
+</resources>

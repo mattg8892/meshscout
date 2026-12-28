@@ -1,0 +1,78 @@
+name: Regional SD card maps
+# Renders street-map tiles from OpenStreetMap (Geofabrik extracts) for the T-Deck's SD card.
+# Run by hand (Actions > Regional SD card maps > Run workflow). Each area: lat0,lon0,lat1,lon1:zmin-zmax
+on:
+  workflow_dispatch:
+    inputs:
+      style:
+        description: 'Map style: dark, light, or both'
+        default: 'both'
+      areas:
+        description: 'Areas, separated by ;'
+        default: '41.60,-88.30,42.20,-87.50:8-14'
+      states:
+        description: 'US states the areas are in, lowercase, space separated (Geofabrik names, e.g. illinois wisconsin)'
+        default: 'illinois'
+permissions:
+  contents: write
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq osmium-tool fonts-dejavu-core zip
+          pip install -q osmium shapely pillow
+      - name: Download OpenStreetMap extracts
+        run: |
+          mkdir -p osm
+          for s in ${{ inputs.states }}; do
+            curl -sSfL -o osm/$s.osm.pbf https://download.geofabrik.de/north-america/us/$s-latest.osm.pbf
+          done
+          ls -la osm
+      - name: Cut to the map area
+        run: |
+          # bounding box of all areas, padded a little
+          BBOX=$(python3 - <<'EOF'
+          a = [s.split(':')[0].split(',') for s in "${{ inputs.areas }}".split(';') if s.strip()]
+          la = [float(v[0]) for v in a] + [float(v[2]) for v in a]
+          lo = [float(v[1]) for v in a] + [float(v[3]) for v in a]
+          print(f"{min(lo)-0.1},{min(la)-0.1},{max(lo)+0.1},{max(la)+0.1}")
+          EOF
+          )
+          echo "bbox $BBOX"
+          # state extracts overlap at the borders, sometimes with different versions of the same
+          # roads: merge as history, then keep just the newest version of each
+          osmium merge --with-history osm/*.osm.pbf -o osm/all.osh.pbf
+          osmium time-filter osm/all.osh.pbf -o osm/all.osm.pbf
+          rm osm/all.osh.pbf
+          rm -f osm/wisconsin.osm.pbf osm/illinois.osm.pbf osm/michigan.osm.pbf osm/indiana.osm.pbf
+          osmium tags-filter osm/all.osm.pbf w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential,living_street,service,track w/waterway=river,canal,riverbank w/railway=rail nwr/natural=water,wood nwr/landuse=forest,reservoir,basin,recreation_ground nwr/leisure=park,nature_reserve,golf_course nwr/boundary=national_park n/place -o osm/filtered.osm.pbf
+          rm osm/all.osm.pbf
+          osmium extract -b "$BBOX" --strategy=smart osm/filtered.osm.pbf -o osm/area.osm.pbf
+          ls -la osm
+      - name: Render tiles
+        run: |
+          ARGS=""
+          IFS=';' read -ra AS <<< "${{ inputs.areas }}"
+          for a in "${AS[@]}"; do ARGS="$ARGS --area $a"; done
+          if [ "${{ inputs.style }}" != "light" ]; then python3 firmware/tools/render_tiles.py out --pbf osm/area.osm.pbf $ARGS; fi
+          if [ "${{ inputs.style }}" != "dark" ]; then python3 firmware/tools/render_tiles.py out --pbf osm/area.osm.pbf $ARGS --light; fi
+          cat > out/maps/README.txt <<'EOF'
+          MeshMap street map for the T-Deck. Copy this "maps" folder to the root of the SD card,
+          so the card has /maps/meshmap/<zoom>/... (dark) and /maps/meshmap-light/<zoom>/... (light). Map data (c) OpenStreetMap contributors, ODbL.
+          EOF
+          cd out && zip -qr0 ../Meshscout-SD-maps-b${{ github.run_number }}.zip maps && cd .. && ls -la Meshscout-SD-maps-b${{ github.run_number }}.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: map-tiles-${{ github.run_number }}
+          name: Regional SD card maps - build ${{ github.run_number }}
+          prerelease: true
+          body: |
+            Street map tiles for the T-Deck SD card. Unzip and copy the "maps" folder to the root of the card.
+            Areas: ${{ inputs.areas }}
+            Map data (c) OpenStreetMap contributors, ODbL.
+          files: Meshscout-SD-maps-b${{ github.run_number }}.zip

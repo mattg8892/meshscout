@@ -1,0 +1,10 @@
+# MeshMap dual-boot layout for 16 MB ESP32-S3 (Heltec V4 / V4 TFT)
+# Meshtastic in app0 (its usual spot), MeshCore in app1, each with its own filesystem.
+# Name,   Type, SubType,  Offset,   Size,     Flags
+nvs,      data, nvs,      0x9000,   0x5000,
+otadata,  data, ota,      0xe000,   0x2000,
+app0,     app,  ota_0,    0x10000,  0x640000,
+app1,     app,  ota_1,    0x650000, 0x640000,
+spiffs,   data, spiffs,   0xc90000, 0x1B0000,
+mcfs,     data, spiffs,   0xe40000, 0x1B0000,
+coredump, data, coredump, 0xff0000, 0x10000,

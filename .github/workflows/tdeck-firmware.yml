@@ -1,0 +1,62 @@
+name: Meshscout T-Deck firmware
+# MeshCore companion (BLE) with MeshMap's own screen UI, for the LilyGO T-Deck / T-Deck Plus.
+# Same UI code as the Heltec V4 TFT build (firmware/meshmap-ui), plus the hardware keyboard and trackball.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/tdeck-firmware.yml', 'firmware/meshmap**', 'firmware/spectrum_patch.py']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: meshmap }
+      - uses: actions/checkout@v4
+        with: { repository: meshcore-dev/MeshCore, path: MeshCore }
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-tdeck-v1
+      - name: Tools
+        run: pip install -U platformio esptool==4.8.1
+      - name: Patch
+        working-directory: MeshCore
+        run: |
+          python3 ../meshmap/firmware/spectrum_patch.py
+          python3 ../meshmap/firmware/meshmap_ui_patch.py
+      - name: Build
+        working-directory: MeshCore
+        env:
+          PLATFORMIO_BUILD_FLAGS: -D MESHMAP_BUILD=${{ github.run_number }}
+        run: pio run -e LilyGo_TDeck_meshmap_ui
+      - name: Merge
+        run: |
+          mkdir -p out
+          B=MeshCore/.pio/build/LilyGo_TDeck_meshmap_ui
+          APP0=$(find ~/.platformio/packages -name boot_app0.bin | head -1)
+          echo "boot_app0: $APP0"
+          python3 -m esptool --chip esp32s3 merge_bin -o out/TDeck-meshcore-b${{ github.run_number }}-FULL-erase-0x0.bin \
+            --flash_mode dio --flash_freq 80m --flash_size 16MB \
+            0x0 $B/bootloader.bin 0x8000 $B/partitions.bin 0xe000 $APP0 0x10000 $B/firmware.bin
+          cp $B/firmware.bin out/TDeck-meshcore-b${{ github.run_number }}-UPDATE-0x10000.bin
+          cp $B/firmware.elf out/TDeck-meshcore-b${{ github.run_number }}-debug.elf   # for decoding crash backtraces
+          ls -la out
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: tdeck-b${{ github.run_number }}
+          name: T-Deck firmware (MeshCore only) - build ${{ github.run_number }}
+          prerelease: false
+          make_latest: false     # "Latest" stays the phone app
+          body: |
+            MeshCore companion radio with Meshscout's own screen, for the LilyGO T-Deck / T-Deck Plus.
+            FIRST INSTALL: erase, then flash TDeck-meshcore-b${{ github.run_number }}-FULL-erase-0x0.bin at 0x0.
+            UPDATE (keeps settings and contacts): flash TDeck-meshcore-b${{ github.run_number }}-UPDATE-0x10000.bin at 0x10000, no erase.
+            Download mode: hold the trackball down while plugging in USB.
+            Step-by-step guide: https://github.com/mattg8892/meshscout/blob/main/docs/flashing.md
+          files: out/*
