@@ -33,6 +33,8 @@ struct MMMsg {
   int16_t snr4;
   uint8_t hops;            // 0xFF = direct route
   bool out, unread;
+  uint8_t pathN, pathSz;   // flood messages: the repeaters it came through (first byte of each hop's hash)
+  uint8_t path[12];
 };
 
 struct MMNode {
@@ -47,7 +49,7 @@ struct MMNode {
 };
 
 struct MMChan { int16_t idx; char name[32]; };
-struct MMContact { uint8_t key[6]; char name[24]; uint8_t type; uint8_t flags; int32_t lat, lon; };   // flags: MeshCore contact flags (0x02|0x04 = may ask my location)
+struct MMContact { uint8_t key[6]; char name[24]; uint8_t type; uint8_t flags; int32_t lat, lon; uint8_t route; };   // route: 0 = none saved (messages go by flood), else hops + 1   // flags: MeshCore contact flags (0x02|0x04 = may ask my location)
 #define MM_CFLAG_LOC 0x06
 // where someone is: from a location they sent, an answer to "ask location", or tracking
 #define MM_MAX_WHERE 8
@@ -109,6 +111,13 @@ struct MMModel {
   uint16_t battMv = 0;
   bool phone = false, ble = true, clockOk = true; uint32_t nowEpoch = 0;
   uint32_t blePin = 0;
+  // Settings > Mesh / Phone / Sound / Backup (filled in by UITask)
+  uint8_t autoAdd = 0;          // bits: 1 people, 2 repeaters, 4 rooms, 8 sensors (MeshCore autoadd_config)
+  bool advLoc = false;          // put my GPS position in my adverts
+  char scopeName[32] = "";      // region (flood scope) my floods stay inside; "" = everywhere
+  bool pinFixed = false; uint32_t fixedPin = 0;
+  bool alertOn = true; uint8_t alertVol = 6;   // new-message sound, volume 1-10
+  bool sdOk = false; char keySaved[24] = "";   // SD card present; when the key was last saved there
   bool dualBoot = false;
   char version[24] = "";
   uint32_t nowMs = 0;
@@ -247,7 +256,8 @@ enum MMActionType { ACT_NONE = 0, ACT_SEND_CHAN, ACT_SEND_DM, ACT_ADVERT_ZERO, A
                     ACT_JOIN_HASHTAG, ACT_ADD_PUBLIC,
                     ACT_REP_LOGIN, ACT_REP_STATUS, ACT_REP_NEIGH, ACT_REP_CLI, ACT_REP_OPEN, ACT_PIN_TOGGLE,
                     ACT_SAVER_PREVIEW, ACT_SET_CLOCK, ACT_PING_CLEAR, ACT_SET_TARGET, ACT_ROOM_LOGIN, ACT_ROOM_OPEN,
-                    ACT_SEND_LOC, ACT_ASK_LOC, ACT_TRACK_SET, ACT_LOC_ALLOW, ACT_DEL_CONTACT, ACT_DEL_WHERE, ACT_DEL_SELECTED, ACT_ADD_BY_KEY };   // track: ch = minutes; allow: ch = 0/1
+                    ACT_SEND_LOC, ACT_ASK_LOC, ACT_TRACK_SET, ACT_LOC_ALLOW, ACT_DEL_CONTACT, ACT_DEL_WHERE, ACT_DEL_SELECTED, ACT_ADD_BY_KEY, ACT_RESET_PATH,
+                    ACT_FIND_ROUTE, ACT_SHARE_NEAR, ACT_SET_AUTOADD, ACT_SET_ADVLOC, ACT_SET_SCOPE, ACT_SET_PIN, ACT_SOUND, ACT_KEY_SAVE, ACT_KEY_LOAD };   // track: ch = minutes; allow: ch = 0/1
 struct MMAction {
   MMActionType type = ACT_NONE;
   int16_t ch = -1;

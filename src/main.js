@@ -1,4 +1,5 @@
-import L from 'leaflet';
+import L from './lglobal.js';
+import 'leaflet-rotate';   // lets the map turn with the phone's compass (🧭)
 import { Capacitor, registerPlugin, CapacitorHttp } from '@capacitor/core';
 import { KeepAwake } from '@capacitor-community/keep-awake';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
@@ -203,7 +204,7 @@ function makeMap(el, opts) {
   m.getPane('labels').style.pointerEvents = 'none';
   return m;
 }
-const map = makeMap('map', {});
+const map = makeMap('map', { rotate: true, rotateControl: false, touchRotate: false, bearing: 0 });
 const mini = makeMap('miniMap', { dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, attributionControl: false });
 
 const bases = {
@@ -1832,11 +1833,16 @@ function contactSheet(c) {
       ${mc && c.type === 2 ? '<button data-m="login" class="primary">Log in</button>' : ''}
       ${canMsg ? '<button data-m="msg" class="primary">Message</button>' : ''}
       ${c.lat != null ? '<button data-m="map">Show on map</button>' : ''}
+      ${mc && c.type !== 2 ? '<div class="row"><button data-m="find">Find route</button><button data-m="reset"' + (c.path ? '' : ' disabled') + '>Reset route</button></div>' : ''}
+      ${mc ? '<button data-m="share">Share nearby</button>' : ''}
       ${mc ? '<button data-m="del" class="danger">Delete contact</button>' : ''}
     </div><button data-close class="wide">Close</button>`);
   const q = s => box.querySelector(`[data-m="${s}"]`);
   if (q('msg')) q('msg').onclick = () => { closeModal(); openConv('dm:' + c.id); };
   if (q('login')) q('login').onclick = () => { closeModal(); openAdmin(c.id, c.name); };   // repeater admin, straight from Contacts
+  if (q('find')) q('find').onclick = async () => { closeModal(); if (needRadio()) return; try { await radio.findRoute(c.id); toast(`Looking for a route to ${c.name}…`); } catch (e) { toast('Find route: ' + e.message); } };
+  if (q('reset')) q('reset').onclick = async () => { closeModal(); try { await radio.resetPath(c.id); toast('Route reset. The next message finds a fresh one.'); } catch (e) { toast('Reset: ' + e.message); } };
+  if (q('share')) q('share').onclick = async () => { closeModal(); if (needRadio()) return; try { await radio.shareNearby(c.id); toast(`${c.name} sent to radios in range`); } catch (e) { toast('Share: ' + e.message); } };
   if (q('map')) q('map').onclick = () => { closeModal(); const back = S.tab === 'nodes' ? { nodes: true, contact: c.id } : { conv: S.conv && S.conv.startsWith('dm:') ? S.conv : null, contact: c.id }; showContact(c); S.returnTo = back; };
   if (q('del')) q('del').onclick = () => {
     if (!radio.connected) { toast('Connect your radio first'); return; }
@@ -2289,7 +2295,21 @@ async function renderRadioSettings() {
   } }));
   const sw = $('#rsSwitches'); sw.innerHTML = '';
   // ("Share my location when asked" is gone with Ask location)
-  sw.append(toggleRow('Auto-add contacts', 'Off: only contacts you add are saved (new ones show under Nodes). On: saves everyone who adverts.', !me.manualAddContacts, v => radio.setAutoAdd(v)));
+  { // auto-add new contacts, by type
+    const box = document.createElement('div'); box.className = 'lcard'; box.id = 'aaCard';
+    box.innerHTML = '<b>Auto-add new contacts</b><p class="dim small">Pick which kinds get saved automatically when their advert arrives. None: you add everyone by hand (Contacts → Heard).</p><div class="chips" id="aaChips"></div>';
+    sw.append(box);
+    // MeshCore: "add manually" off = save everyone; on = only the kinds ticked here (bits 2/4/8/16)
+    let bits = 0; try { bits = me.manualAddContacts ? (await radio.getAutoAdd()) & 30 : 30; } catch (e) { bits = me.manualAddContacts ? 0 : 30; }
+    const K = [['People', 2], ['Repeaters', 4], ['Rooms', 8], ['Sensors', 16]];
+    const paint = () => { box.querySelector('#aaChips').innerHTML = K.map(([n, b]) => `<button data-b="${b}" class="${bits & b ? 'on' : ''}">${bits & b ? '✓ ' : ''}${n}</button>`).join(''); };
+    paint();
+    box.querySelector('#aaChips').onclick = async e => {
+      const b = e.target.closest('[data-b]'); if (!b) return;
+      const nb = bits ^ +b.dataset.b;
+      try { await radio.setAutoAddBits(nb); if (!me.manualAddContacts) await radio.setAutoAdd(false); bits = nb; paint(); } catch (err) { toast('Auto-add: ' + err.message); }
+    };
+  }
   if (S.customVars === undefined) S.customVars = await radio.getCustomVars().catch(() => null);
   if (S.customVars && 'gps' in S.customVars) {
     sw.append(toggleRow('Radio GPS module', 'Turns the radio\'s own GPS on or off. Off saves battery; use "Use phone GPS" instead.', S.customVars.gps === '1', async v => {
@@ -2298,6 +2318,28 @@ async function renderRadioSettings() {
   }
   sw.append(switchRow('syncLoc', 'Update location from phone while mapping', 'Every 5 minutes, puts your phone\'s position in your adverts.'));
   if (!$('#rsNet').dataset.done) { $('#rsNet').dataset.done = '1'; renderNetSettings(); }
+  if (!$('#rsKey')) {   // back up / restore the radio's identity
+    const k = document.createElement('div'); k.id = 'rsKey';
+    k.innerHTML = `<h2>Backup</h2><div class="lcard"><b>Your radio's identity (key)</b>
+      <p class="dim small">It's who you are on the mesh. Save it before a full install, then restore it so friends don't have to re-add you. Keep the file safe: anyone with it can be you.</p>
+      <div class="row"><button id="keySave" class="primary">Save key to a file</button><button id="keyLoad">Restore from a file</button></div>
+      <input type="file" id="keyFile" hidden></div>`;
+    $('#rsNet').after(k);
+    $('#keySave').onclick = async () => {
+      try { const key = await radio.exportKey(); const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([key], { type: 'application/octet-stream' })); a.download = `meshscout-key-${(radio.self.name || 'radio').replace(/[^a-z0-9]+/gi, '-')}.bin`; a.click();
+        toast('Key saved. Keep that file somewhere safe.', 4000); } catch (e) { toast('Backup: ' + e.message); }
+    };
+    $('#keyLoad').onclick = () => $('#keyFile').click();
+    $('#keyFile').onchange = async e => {
+      const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+      const bytes = new Uint8Array(await f.arrayBuffer());
+      if (bytes.length !== 64) return toast('That isn\'t a key backup (it should be 64 bytes)');
+      const b = modal(`<h3>Restore this key?</h3><p class="dim small">Your radio becomes the identity in the file. Its current identity is replaced, and people who added the current one will see you as someone new.</p>
+        <div class="row" style="margin-top:12px"><button data-close>Cancel</button><button class="primary stop" id="kgo">Restore</button></div>`);
+      b.querySelector('#kgo').onclick = async () => { closeModal(); try { await radio.importKey(bytes); toast('Key restored. Your radio is that identity now.', 4000); } catch (err) { toast('Restore: ' + err.message); } };
+    };
+  }
 }
 
 // ---------- region scope + path hash size ----------
@@ -2507,6 +2549,16 @@ $('#radioChip').onclick = async () => {
 };
 $$('.mapBtn').forEach(b => b.onclick = () => S.mapping ? stopMapping() : startMapping());
 $$('.pingBtn').forEach(b => b.onclick = () => doPing());
+// 🧭: the map turns with the phone (compass), like Google Maps; tap again for north-up
+S.compass = false;
+$('#compassBtn').onclick = () => {
+  S.compass = !S.compass;
+  $('#compassBtn').classList.toggle('on', S.compass);
+  try {
+    if (S.compass) { map.compassBearing.enable(); toast('Map turns with your phone. Tap 🧭 again for north-up.'); }
+    else { map.compassBearing.disable(); map.setBearing(0); }
+  } catch (e) { S.compass = false; $('#compassBtn').classList.remove('on'); toast('This phone has no compass the app can use'); }
+};
 $('#followBtn').onclick = () => {
   S.follow = true; $('#followBtn').classList.add('on');
   if (S.fix) map.setView([S.fix.lat, S.fix.lon], Math.max(map.getZoom(), 14));
@@ -3531,3 +3583,12 @@ function openAbout() {
   $('#aboutRadio').innerHTML = rows.map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
 }
 $('#openAbout').onclick = openAbout;
+
+// each page's ⚙ opens its own part of Settings
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-gear]'); if (!g) return;
+  const which = g.dataset.gear;
+  showTab('setup');
+  const seg = $(`#setupSeg button[data-v="${which === 'contacts' ? 'radio' : 'app'}"]`); if (seg) seg.click();
+  setTimeout(() => { const t = which === 'contacts' ? ($('#aaCard') || $('#rsSwitches')) : $('#setMsgs'); if (t) t.scrollIntoView({ block: 'start', behavior: 'smooth' }); }, 300);
+});

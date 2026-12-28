@@ -37,7 +37,11 @@ New contacts are added by hand by default. Check **Tools → Settings → Radio 
 
 **Taps land in the wrong place** → **Tools → Touch setup**.
 
-**I can't pair my phone / it asks for a PIN** → The PIN is on the T-Deck's **Tools** screen ("Phone PIN"). It changes each time the T-Deck restarts.
+**I can't pair my phone / it asks for a PIN** → The PIN is on the T-Deck's **Tools** screen ("Phone PIN"). It changes each time the T-Deck restarts, unless you set a fixed one in **Settings → Phone**.
+
+**Messages to someone stopped going through** → Open their contact page → Route → **Reset** (the next message floods and finds a fresh route), or **Find**.
+
+**I'm about to do a FULL install and don't want to lose my identity** → **Settings → Backup → Save key to SD card** first. After the install: **Restore key from SD card**.
 
 **The map is blank or shows the wrong place**
 1. Wait for a GPS fix outdoors. The GPS pill turns green.

@@ -710,6 +710,20 @@ export class Radio extends EventTarget {
       this.conn.sendToRadioFrame(new Uint8Array(bytes));
     }));
   }
+  // auto-add by type (used when "add manually" is on): bits 2 people, 4 repeaters, 8 rooms, 16 sensors (bit 1: overwrite oldest)
+  async getAutoAdd() { const f = await this.rawCmd([59], [25]); return f[1] || 0; }
+  async setAutoAddBits(bits) { const cur = await this.getAutoAdd().catch(() => 0); await this.rawCmd([58, (cur & 1) | (bits & 30)], [0]); }
+  // the radio's identity: 64-byte private key (to back up before a full install)
+  async exportKey() {
+    const f = await this.rawCmd([23], [14, 15]);
+    if (f[0] === 15) throw new Error('This radio\'s firmware has key backup turned off');
+    return f.slice(1, 65);
+  }
+  async importKey(bytes) { await this.rawCmd([24, ...bytes], [0], 10000); }
+  // send a saved contact's advert to radios in range, so they can add it
+  async shareNearby(id) { const c = this.repContact(id); await this.rawCmd([16, ...c.pubKey], [0]); }
+  // find a route: a flood request whose answer brings a fresh path back
+  async findRoute(id) { const c = this.repContact(id); await this.rawCmd([52, 0, ...c.pubKey], [6], 8000); }
   async getNetSettings() {
     const info = await this.rawCmd([22, 3], [13]);
     const hashBytes = info.length >= 82 ? info[81] + 1 : null;

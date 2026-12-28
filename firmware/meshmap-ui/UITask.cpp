@@ -19,6 +19,11 @@ void meshmapStageRender(const char* s) { strncpy(g_stageRender, s, sizeof(g_stag
 #include <Utils.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
+#include <helpers/IdentityStore.h>
+#include <SD.h>
+#if defined(MESHMAP_TDECK)
+#include <driver/i2s.h>
+#endif
 
 static UITask* g_ui = nullptr;
 static MMSplash s_splash;
@@ -177,6 +182,7 @@ static void loadSettings2() {
     memcpy(g_model.target, s2.target, 6);
     g_settings.ballMode = s2.r2[0] == 1 ? 1 : 0; g_settings.suggest = s2.r2[1] != 1;
     g_addDefaulted = s2.r2[2] == 0xA1;
+    if (s2.r2[3] & 0x80) { g_model.alertOn = !(s2.r2[3] & 0x40); int v = s2.r2[3] & 15; g_model.alertVol = v >= 1 && v <= 10 ? v : 6; }
   }
   f.close();
 }
@@ -185,6 +191,7 @@ static void saveSettings2() {
   s2.magic = 0x4D533202; s2.spotKeep = g_settings.spotKeep; s2.spotIdx = g_settings.spotIdx;
   s2.saverKind = g_settings.saverKind; s2.saverIdx = g_settings.saverIdx; memcpy(s2.target, g_model.target, 6);
   s2.r2[0] = g_settings.ballMode; s2.r2[1] = g_settings.suggest ? 0 : 1; s2.r2[2] = g_addDefaulted ? 0xA1 : 0;
+  s2.r2[3] = 0x80 | (g_model.alertOn ? 0 : 0x40) | (g_model.alertVol & 15);
   File f = SPIFFS.open(SETTINGS2_FILE, "w");
   if (f) { f.write((const uint8_t*)&s2, sizeof(s2)); f.close(); }
 }
@@ -324,6 +331,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
   {
     static SDTiles s_tiles;
     if (s_tiles.begin()) { if (_view) _view->tiles = &s_tiles; }
+    g_model.sdOk = s_tiles.cardOk;   // Settings > Backup saves the key there
     if (s_tiles.cardOk) { int n = mmHistLoad(g_model); char hb[48]; snprintf(hb, sizeof(hb), "Ping log: %d pings on SD", n); bootStep(hb); }
     else snprintf(g_model.mapNote, sizeof(g_model.mapNote), "%s", !s_tiles.cardOk ? "SD not readable: built-in map" : "No /maps on SD: built-in map");
     bootStep(s_tiles.status);
@@ -374,7 +382,42 @@ void UITask::wake() {
   if (!_screenOn || (_view && _view->saver)) _wakeReq = true;   // backlight / screensaver handled in loop(), under the UI lock
   _dirty = true;
 }
+// a short two-note chime on the T-Deck's speaker (I2S, MAX98357A). Other boards: nothing.
+void UITask::chime(uint8_t vol) {
+#if defined(MESHMAP_TDECK)
+  static bool ready = false;
+  const int rate = 16000;
+  if (!ready) {
+    i2s_config_t cfg = {};
+    cfg.mode = (i2s_mode_t)(I2S_MODE_MASTER | I2S_MODE_TX); cfg.sample_rate = rate; cfg.bits_per_sample = I2S_BITS_PER_SAMPLE_16BIT;
+    cfg.channel_format = I2S_CHANNEL_FMT_ONLY_LEFT; cfg.communication_format = I2S_COMM_FORMAT_STAND_I2S;
+    cfg.dma_buf_count = 4; cfg.dma_buf_len = 256; cfg.tx_desc_auto_clear = true;
+    i2s_pin_config_t pins = {}; pins.mck_io_num = I2S_PIN_NO_CHANGE; pins.bck_io_num = 7; pins.ws_io_num = 5; pins.data_out_num = 6; pins.data_in_num = I2S_PIN_NO_CHANGE;
+    if (i2s_driver_install(I2S_NUM_0, &cfg, 0, nullptr) != ESP_OK || i2s_set_pin(I2S_NUM_0, &pins) != ESP_OK) return;
+    ready = true;
+  }
+  const float amp = 600.0f * vol;   // volume 1-10
+  static int16_t buf[256];
+  const float notes[2] = {1318.5f, 1760.0f};   // E6 then A6
+  for (int k = 0; k < 2; k++) {
+    const int total = rate * 90 / 1000;
+    for (int done = 0; done < total; ) {
+      int n = total - done > 256 ? 256 : total - done;
+      for (int i = 0; i < n; i++) {
+        int t = done + i; float env = t < 160 ? t / 160.0f : (total - t < 400 ? (total - t) / 400.0f : 1.0f);
+        buf[i] = (int16_t)(amp * env * sinf(6.2831853f * notes[k] * t / rate));
+      }
+      size_t w = 0; i2s_write(I2S_NUM_0, buf, n * 2, &w, pdMS_TO_TICKS(100));
+      done += n;
+    }
+  }
+  i2s_zero_dma_buffer(I2S_NUM_0);
+#else
+  (void)vol;
+#endif
+}
 void UITask::wakeMsg() {
+  if (g_model.alertOn) chime(g_model.alertVol);
   if (_view && _view->saver && _screenOn) { _dirty = true; return; }   // the screensaver shows it (Mesh status), and keeps running
   wake();
 }
@@ -397,6 +440,10 @@ void UITask::sync() {
     m.freq = _node_prefs->freq; m.bw = _node_prefs->bw; m.sf = _node_prefs->sf; m.cr = _node_prefs->cr;
     m.txPower = _node_prefs->tx_power_dbm;
     m.hashMode = _node_prefs->path_hash_mode;
+    m.autoAdd = (_node_prefs->manual_add_contacts & 1) ? ((_node_prefs->autoadd_config >> 1) & 15) : 15;   // MeshCore bits 2/4/8/16 -> people/repeaters/rooms/sensors
+    m.advLoc = _node_prefs->advert_loc_policy != ADVERT_LOC_NONE;
+    snprintf(m.scopeName, sizeof(m.scopeName), "%s", _node_prefs->default_scope_name);
+    m.pinFixed = _node_prefs->ble_pin != 0; m.fixedPin = _node_prefs->ble_pin;
   }
   m.blePin = _ble_pin;
   if (the_mesh) memcpy(m.pubKey, the_mesh->self_id.pub_key, 32);
@@ -1280,6 +1327,7 @@ void UITask::onMessageRecv(mesh::Packet* pkt, const ContactInfo& from, uint8_t t
     m.ts = now > CLOCK_VALID ? now : sender_timestamp; }
   m.snr4 = (int16_t)(pkt->getSNR() * 4);
   m.hops = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
+  keepPath(m, pkt);
   m.unread = true;
   msgStored();
   wakeMsg();
@@ -1302,9 +1350,19 @@ void UITask::onChannelMessageRecv(mesh::Packet* pkt, ChannelDetails& channel_det
     m.ts = now > CLOCK_VALID ? now : 0; }
   m.snr4 = (int16_t)(pkt->getSNR() * 4);
   m.hops = pkt->isRouteFlood() ? pkt->getPathHashCount() : 0xFF;
+  keepPath(m, pkt);
   m.unread = true;
   msgStored();
   wakeMsg();
+}
+
+// which repeaters a flood message came through: the first byte of each hop's hash, oldest hop first
+void UITask::keepPath(MMMsg& m, mesh::Packet* pkt) {
+  m.pathN = 0; m.pathSz = 1;
+  if (!pkt->isRouteFlood()) return;
+  const int n = pkt->getPathHashCount(), sz = pkt->getPathHashSize();
+  m.pathSz = sz;
+  for (int i = 0; i < n && m.pathN < (int)sizeof(m.path); i++) m.path[m.pathN++] = pkt->path[i * sz];
 }
 
 void UITask::onDiscoveredContact(ContactInfo& contact, bool is_new, uint8_t path_len, const uint8_t* path) {
@@ -1347,7 +1405,9 @@ void UITask::notify(UIEventType t) { _dirty = true; }
 
 // ---- message history on flash (survives reboots) ----
 #define MSGS_FILE "/mmmsgs.bin"
-#define MSGS_MAGIC 0x4D4D4D01
+#define MSGS_MAGIC 0x4D4D4D02    // 02: messages keep their path
+#define MSGS_MAGIC_V1 0x4D4D4D01
+struct MMMsgV1 { int16_t ch; uint8_t key[6]; char from[32]; char text[MM_TEXT_LEN]; uint32_t ms; uint32_t ts; int16_t snr4; uint8_t hops; bool out, unread; };
 void UITask::msgStored() {
   // newest message: remember when it happened by the radio's clock
   MMMsg& m = g_model.msg(0);
@@ -1366,9 +1426,17 @@ void UITask::loadMsgs() {
   File f = SPIFFS.open(MSGS_FILE, "r");
   if (!f) return;
   uint32_t magic = 0; int32_t n = 0, head = 0;
-  bool ok = f.read((uint8_t*)&magic, 4) == 4 && magic == MSGS_MAGIC && f.read((uint8_t*)&n, 4) == 4 && f.read((uint8_t*)&head, 4) == 4
-      && n >= 0 && n <= MM_MAX_MSGS && head >= 0 && head < MM_MAX_MSGS
-      && f.read((uint8_t*)g_model.msgs, sizeof(g_model.msgs)) == sizeof(g_model.msgs);
+  bool ok = f.read((uint8_t*)&magic, 4) == 4 && (magic == MSGS_MAGIC || magic == MSGS_MAGIC_V1) && f.read((uint8_t*)&n, 4) == 4 && f.read((uint8_t*)&head, 4) == 4
+      && n >= 0 && n <= MM_MAX_MSGS && head >= 0 && head < MM_MAX_MSGS;
+  if (ok && magic == MSGS_MAGIC) ok = f.read((uint8_t*)g_model.msgs, sizeof(g_model.msgs)) == sizeof(g_model.msgs);
+  else if (ok) {   // older file without paths: bring the messages over
+    for (int i = 0; i < MM_MAX_MSGS && ok; i++) {
+      MMMsgV1 o; ok = f.read((uint8_t*)&o, sizeof(o)) == sizeof(o);
+      MMMsg& m = g_model.msgs[i]; memset(&m, 0, sizeof(m));
+      m.ch = o.ch; memcpy(m.key, o.key, 6); memcpy(m.from, o.from, sizeof(m.from)); memcpy(m.text, o.text, sizeof(m.text));
+      m.ms = o.ms; m.ts = o.ts; m.snr4 = o.snr4; m.hops = o.hops; m.out = o.out; m.unread = o.unread; m.pathSz = 1;
+    }
+  }
   f.close();
   if (!ok) { g_model.nMsgs = 0; g_model.msgHead = 0; return; }
   g_model.nMsgs = n; g_model.msgHead = head;
@@ -1448,6 +1516,86 @@ void UITask::doAction(const MMAction& a) {
         break;
       }
       _view->toast("Pin removed");
+      break;
+    }
+    case ACT_FIND_ROUTE: {   // MeshCore's path discovery: a flood request; the answer brings back a fresh route
+      ContactInfo* c = the_mesh->lookupContactByPubKey(a.key, 6);
+      if (!c) { _view->toast("Not in your contacts"); break; }
+      uint8_t req[9]; req[0] = REQ_TYPE_GET_TELEMETRY_DATA; req[1] = ~(TELEM_PERM_BASE); memset(&req[2], 0, 3); esp_fill_random(&req[5], 4);
+      uint32_t tag = 0, est = 0; uint8_t save = c->out_path_len; c->out_path_len = OUT_PATH_UNKNOWN;
+      int r = the_mesh->sendRequest(*c, req, sizeof(req), tag, est);
+      c->out_path_len = save;
+      _view->toast(r == MSG_SEND_FAILED ? "Couldn't send it" : "Looking for a route...");
+      break;
+    }
+    case ACT_SHARE_NEAR: {   // send this contact's advert to radios in range
+      ContactInfo* c = the_mesh->lookupContactByPubKey(a.key, 6);
+      if (!c) { _view->toast("Not in your contacts"); break; }
+      _view->toast(the_mesh->shareContactZeroHop(*c) ? "Sent to radios in range" : "Couldn't send it");
+      break;
+    }
+    case ACT_SET_AUTOADD: {   // which kinds of node get saved by themselves
+      uint8_t bits = a.ch & 15;
+      _node_prefs->manual_add_contacts |= 1;                          // per-type choice
+      _node_prefs->autoadd_config = (_node_prefs->autoadd_config & 1) | (bits << 1);
+      the_mesh->savePrefs(); g_model.autoAdd = bits;
+      break;
+    }
+    case ACT_SET_ADVLOC:
+      _node_prefs->advert_loc_policy = a.ch ? ADVERT_LOC_SHARE : ADVERT_LOC_NONE; the_mesh->savePrefs(); g_model.advLoc = a.ch;
+      _view->toast(a.ch ? "Your adverts now include your location" : "Your location stays private");
+      break;
+    case ACT_SET_SCOPE: {   // default region: the key is the first 16 bytes of SHA-256("#name"), like the apps use
+      const char* nm = a.text ? a.text : "";
+      if (!nm[0]) { memset(_node_prefs->default_scope_name, 0, sizeof(_node_prefs->default_scope_name)); memset(_node_prefs->default_scope_key, 0, sizeof(_node_prefs->default_scope_key)); }
+      else {
+        snprintf(_node_prefs->default_scope_name, sizeof(_node_prefs->default_scope_name), "%s", nm);
+        char tag[34]; snprintf(tag, sizeof(tag), "#%s", nm);
+        mesh::Utils::sha256(_node_prefs->default_scope_key, sizeof(_node_prefs->default_scope_key), (const uint8_t*)tag, strlen(tag));
+      }
+      the_mesh->savePrefs(); snprintf(g_model.scopeName, sizeof(g_model.scopeName), "%s", _node_prefs->default_scope_name);
+      _view->toast(nm[0] ? "Region set" : "Region cleared: floods go everywhere");
+      break;
+    }
+    case ACT_SET_PIN:   // 0 = a new random PIN each restart
+      _node_prefs->ble_pin = a.ts; the_mesh->savePrefs();
+      g_model.pinFixed = a.ts != 0; g_model.fixedPin = a.ts;
+      _view->toast("Saved. It's used from the next restart.");
+      break;
+    case ACT_SOUND:   // ch: 0/1 off/on, 2 volume changed, 3 play it
+      saveSettings2();
+      if (a.ch == 1 || a.ch == 3 || a.ch == 2) chime(g_model.alertVol);
+      break;
+    case ACT_KEY_SAVE: {   // Settings > Backup: the identity onto the SD card
+      uint8_t key[64]; the_mesh->self_id.writeTo(key, sizeof(key));
+      File f = SD.open("/meshscout-key.bin", FILE_WRITE);
+      if (!f) { _view->toast("Couldn't write to the SD card"); break; }
+      size_t n = f.write(key, sizeof(key)); f.close(); memset(key, 0, sizeof(key));
+      if (n != 64) { _view->toast("Couldn't write to the SD card"); break; }
+      uint32_t now = the_mesh->getRTCClock()->getCurrentTime();
+      if (now > CLOCK_VALID) { time_t t = now; struct tm tm; gmtime_r(&t, &tm); strftime(g_model.keySaved, sizeof(g_model.keySaved), "Saved %b %d (UTC %H:%M)", &tm); }
+      else strcpy(g_model.keySaved, "Saved to the SD card");
+      _view->toast("Key saved: meshscout-key.bin");
+      break;
+    }
+    case ACT_KEY_LOAD: {   // restore the identity from the SD card, then restart as it
+      File f = SD.open("/meshscout-key.bin", FILE_READ);
+      if (!f) { _view->toast("No meshscout-key.bin on the SD card"); break; }
+      uint8_t key[64]; size_t n = f.read(key, sizeof(key)); f.close();
+      if (n != 64 || !mesh::LocalIdentity::validatePrivateKey(key)) { memset(key, 0, sizeof(key)); _view->toast("That file isn't a valid key"); break; }
+      mesh::LocalIdentity id; id.readFrom(key, 64); memset(key, 0, sizeof(key));
+      IdentityStore ids(SPIFFS, "/identity");
+      if (!ids.save("_main", id)) { _view->toast("Couldn't save it"); break; }
+      _view->toast("Key restored. Restarting...");
+      delay(1500); ESP.restart();
+      break;
+    }
+    case ACT_RESET_PATH: {   // forget the saved route: the next message goes by flood and finds a fresh one
+      ContactInfo* c = the_mesh->lookupContactByPubKey(a.key, 6);
+      if (!c) { _view->toast("Not in your contacts"); break; }
+      the_mesh->resetPathTo(*c); meshmapMarkContactsDirty();
+      for (int i = 0; i < g_model.nContacts; i++) if (!memcmp(g_model.contacts[i].key, a.key, 6)) g_model.contacts[i].route = 0;
+      _view->toast("Route reset: next message finds a new one");
       break;
     }
     case ACT_DEL_SELECTED: {   // Contacts > Select > Delete N
@@ -1924,6 +2072,7 @@ void UITask::loop() {
       if (nc < MM_MAX_CONTACTS) {
         memcpy(m.contacts[nc].key, c.id.pub_key, 6); m.contacts[nc].type = c.type;
         m.contacts[nc].flags = c.flags; m.contacts[nc].lat = c.gps_lat; m.contacts[nc].lon = c.gps_lon;
+        m.contacts[nc].route = c.out_path_len == OUT_PATH_UNKNOWN ? 0 : (c.out_path_len & 63) + 1;
         cleanText(m.contacts[nc].name, sizeof(m.contacts[nc].name), c.name); nc++;
       }
       if (n >= MM_MAX_PLACES) continue;

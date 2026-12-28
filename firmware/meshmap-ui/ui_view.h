@@ -57,8 +57,8 @@ enum MMHit : uint8_t { H_NONE = 0, H_NAV, H_BACK, H_SEG, H_ROW, H_ADD, H_NEWCHAT
   H_TOOL, H_THEME, H_SL_SPREAD, H_SL_JOIN, H_SL_KEEP, H_SL_SPOT, H_SL_POWER, H_STEP, H_APPLY, H_APPLYCUSTOM,
   H_NAME, H_REGION, H_HASH,
   H_SAVER, H_SL_BRIGHT, H_SL_SAVERT, H_SL_OFF, H_PREVIEW, H_TARGET, H_TARGETROW, H_FOUNDADD, H_RLOGIN, H_RGUEST, H_RPASS, H_SUGGEST, H_BALLMODE, H_TOUCHCAL, H_CLOCK, H_CLKSTEP, H_CLKSET, H_CLEARPINGS, H_CLEARGO, H_CANCEL,
-  H_INFOMAP, H_INFOBTN, H_TRACK, H_LOCALLOW, H_LOCMENU, H_LOCSEND, H_LOCASK, H_MSGLOC, H_DRIVE, H_ROTPICK, H_DELASK, H_DELGO, H_SWITCHGO, H_WHEREINFO, H_WHEREDEL, H_SELECT, H_SELALL, H_SELDEL, H_SELDONE, H_PLUS, H_ADDOPT, H_THNAME };
-enum { KB_MSG = 0, KB_PASS, KB_CLI, KB_NAME, KB_CHAN, KB_SEARCH, KB_ROOM, KB_ADDKEY, KB_ADDNAME };
+  H_INFOMAP, H_INFOBTN, H_TRACK, H_LOCALLOW, H_LOCMENU, H_LOCSEND, H_LOCASK, H_MSGLOC, H_DRIVE, H_ROTPICK, H_DELASK, H_DELGO, H_SWITCHGO, H_WHEREINFO, H_WHEREDEL, H_SELECT, H_SELALL, H_SELDEL, H_SELDONE, H_PLUS, H_ADDOPT, H_THNAME, H_MSGINFO, H_MSGCLOSE, H_RESETROUTE, H_FINDROUTE, H_SHARENEAR, H_SETTAB, H_AUTOADD, H_ADVLOC, H_SCOPE, H_PINMODE, H_PINSET, H_ALERT, H_SL_VOL, H_ALERTTEST, H_KEYSAVE, H_KEYLOAD, H_CSEARCH, H_PAGESET };
+enum { KB_MSG = 0, KB_PASS, KB_CLI, KB_NAME, KB_CHAN, KB_SEARCH, KB_ROOM, KB_ADDKEY, KB_ADDNAME, KB_SCOPE, KB_PIN, KB_CSEARCH };
 #define MM_MAX_TGT 72
 
 class MMView {
@@ -75,6 +75,9 @@ public:
   bool pickPing(int x, int y);
   bool personSel = false; uint8_t personKey[6] = {0};   // tapped person pin on the map
   bool pickPerson(int x, int y);
+  int segRight = 0;             // segmented(): room left on the right (for a page's settings button)
+  int setupTab = 0;             // Settings: 0 radio, 1 mesh, 2 phone, 3 sound, 4 backup
+  char cSearch[24] = "";         // Contacts: search text
   int nodesMode = 0;             // Contacts tab: 0 people, 1 repeaters, 2 rooms, 3 heard (not added)
   bool selMode = false; uint8_t selKeys[MM_MAX_CONTACTS][6]; int nSel = 0;   // Contacts: select several, then delete
   bool delMulti = false;         // the delete page is for the selection, not one contact
@@ -135,7 +138,8 @@ private:
   void title(const char* s, int y);
   void slider(uint8_t id, int x, int y, int w, float frac, const char* label, const char* val, int rowh);
   int chatRows(int* idx);
-  int nodeRows(int16_t* kind, int16_t* idx);   // Nodes tab rows: kind 0 = heard node, 1 = saved repeater        // rows for the current Chats tab (conv or contact indexes)
+  int nodeRows(int16_t* kind, int16_t* idx);
+  int nodeRowsAll(int16_t* kind, int16_t* idx);   // Nodes tab rows: kind 0 = heard node, 1 = saved repeater        // rows for the current Chats tab (conv or contact indexes)
   MMAction kbSubmit();
   void openKb(int mode);   // 0 thread, 1 pass, 2 cli
   MMFrameBuffer& g; MMModel& m; MMSettings& s;
@@ -146,7 +150,8 @@ private:
   bool thDM = false; int16_t thCh = 0; uint8_t thKey[6] = {0};
   // keyboard
   char kb[MM_TEXT_LEN] = "";
-  int kbLen = 0; bool shift = true, sym = false, kbName = false, kbChan = false, kbPass = false, kbCli = false, kbSearch = false, kbRoom = false, kbAddKey = false, kbAddName = false;
+  int kbLen = 0; bool shift = true, sym = false, kbName = false, kbChan = false, kbPass = false, kbCli = false, kbSearch = false, kbRoom = false, kbAddKey = false, kbAddName = false, kbScope = false, kbPin = false, kbCSearch = false;
+  uint32_t keyLoadAsk = 0;          // Backup: restore needs a second tap within a few seconds
   int homeCardH = 98;
   // map view: center, whether it was ever set, scale of the last frame, last drag time
   uint8_t infoKey[6] = {0};       // node shown on the info page
@@ -163,6 +168,7 @@ private:
   static bool navSkip(uint8_t s) { return s == SCR_KEYBOARD || s == SCR_CAL || s == SCR_DELCONTACT || s == SCR_CLEARPINGS || s == SCR_ROTATE || s == SCR_SWITCHFW; }   // in-between steps: back never lands on them
   void navTrack();
   bool navPop();
+  int msgInfo = -1;                // thread: the message whose path is shown (index into msgs)
   bool locMenu = false;            // thread: the send / ask location card is open
   int32_t mapLat = 0, mapLon = 0; bool mapSet = false; float mapMpp = 0; uint32_t panMs = 0;
   // radio setup screen
@@ -204,6 +210,9 @@ private:
   void drawSwitchFw();
   void drawAbout();
   void drawAddMenu();
+  void drawSetupMesh(); void drawSetupPhone(); void drawSetupSound(); void drawSetupBackup();
+  void drawMsgInfo(const MMMsg& mm, int iy);
+  void hopName(uint8_t b, char* out, int n);
   void openInfo(const uint8_t* key) { memcpy(infoKey, key, 6); screen = SCR_NODEINFO; scroll[SCR_NODEINFO] = 0; }
   void viewOnMap(int32_t la, int32_t lo) { mapSet = true; mapFollow = false; mapLat = la; mapLon = lo; pingSel = false; screen = SCR_MAP; }
   void distStr(int32_t la, int32_t lo, char* out, int n);   // "4.2 mi NE of you"

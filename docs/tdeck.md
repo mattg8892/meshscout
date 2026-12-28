@@ -17,6 +17,8 @@ Every screen, what it does and how to get around. Works on the **T-Deck** and **
 
 The bar along the bottom: **Home · Chat · Map · Contacts · Tools**. The red number on Chat is your total unread messages.
 
+**⚙ on each page** opens that page's settings: Home → Display, Chat → Chat settings, Contacts → Contacts settings, Map → map settings. **Tools → Settings** has all of them.
+
 Anything easy to hit by accident (rotating the screen, switching firmware, deleting) asks **"Are you sure?"** first.
 
 ---
@@ -35,6 +37,7 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
   - **Tap the name** at the top to open their contact page.
   - **📍** sends your location (needs a GPS fix). They get a card they can tap to see you on their map.
   - **delivered** under your message means it reached them.
+  - **Tap a message** someone sent to see its **path**: the repeaters it came through ("Bob > AQUA > LRA Mt Pleasant > you"). Names show when the radio knows which repeater it was; otherwise you see its 2-letter ID.
 
 ## Map
 
@@ -43,7 +46,7 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 - **GPS pill** (top left): tap to turn GPS on or off. It shows the number of satellites.
 - **Ping result** (next to the GPS pill): "Listening…", then "Heard by N, best ±dB".
 - **Ping** sends one coverage ping. **Auto** pings by itself as you move, starting with a ping right away.
-- **Ping counts** (bottom): tap to switch between all pings and **this drive only**.
+- **All: N / Drive: N** (bottom): tap to switch between all your pings and **this drive only**. Turning on Auto starts a new drive.
 - **Side buttons:** zoom in/out, center on me, light/dark map, map settings.
 - **Your dot** turns into an **arrow** pointing the way you're going while you move. The T-Deck has no compass, so standing still it's a dot.
 - **Repeaters** with a location show as purple pins. They get smaller as you zoom out so they don't crowd the map, but never disappear.
@@ -57,7 +60,8 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 
 - **People · Repeaters · Rooms:** contacts saved on your radio. Repeaters and rooms you've heard nearby show here too.
 - **Heard:** nodes your radio heard but you haven't added. Tap **+Add**.
-- **Tap anyone** to open their page: location and distance, last heard, ID, and buttons:
+- **🔍 Search** (bottom left), or just start typing on the keyboard.
+- **Tap anyone** to open their page: location and distance, last heard, ID, **Route** (with **Find** and **Reset**), **Share nearby** (sends them to radios in range), and buttons:
   - People: **Map · Message · Send loc · Delete**
   - Repeaters: **View on map · Log in · Ping target · Delete contact**
   - Rooms: **View on map · Open room · Delete contact**
@@ -98,7 +102,7 @@ Open the repeater → **Log in** with its admin password:
 | Share contact | Your QR code |
 | Controls / Touch setup | Trackball style / calibrate the touch screen |
 | To Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |
-| Radio setup | Name, radio preset, power. Tap the version at the top for About. |
+| **Settings** | Five tabs: **Radio** (name, preset, power, path hash size) · **Contacts** (auto-add by type, location in your adverts) · **Chat** (message sound and volume, region / flood scope) · **Phone** (pairing PIN: new each restart, or fixed) · **Backup** (save / restore your key on the SD card) |
 | Rotate | Pick which way up the screen is |
 | Theme | Default, Night, Neon, Kirby, Military, Survivalist, Teal, Desert |
 | **Phone PIN** | The Bluetooth PIN for pairing your phone, always shown |

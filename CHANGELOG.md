@@ -6,6 +6,24 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**T-Deck v1.7 · V4 v1.7**
+- **Settings** (was Radio setup) with tabs: Radio · Contacts · Chat · Phone · Backup. Each page's ⚙ opens its own settings.
+- Tap a message to see its **path** (the repeaters it came through).
+- Contact page: **Route** with **Find** and **Reset**, and **Share nearby**.
+- Contacts: **search** (🔍, or just type).
+- Auto-add by type (people / repeaters / rooms / sensors), location in your adverts on/off, region (flood scope).
+- Pairing PIN: new each restart, or a **fixed** one.
+- **Back up / restore your key** on the SD card.
+- **Message sound** with volume (T-Deck speaker). New, so tell us if it's too quiet or loud.
+- Map: the All / Drive ping count now looks like a button.
+
+**App v1.8**
+- ⚙ on Chat and Contacts opens their settings.
+- Auto-add by type; **key backup / restore** to a file.
+- Contact page: **Find route**, **Reset route**, **Share nearby**.
+- Map: **🧭** turns the map with the phone's compass.
+
+
 **All parts: new, clearer file names and version numbers**
 - Files now say the radio, the version and what to do, e.g. `TDeck-DualBoot-v1.6-UPDATE-only-0x650000.bin` and `…-FULL-install-erase-first-0x0.bin`.
 - The radio and the app show the version as **v1.X** (Tools → About).

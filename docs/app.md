@@ -28,6 +28,8 @@ Your radio, battery, what it's hearing, and recent messages.
   - **📍** sends your phone's location. They get a card they can tap to see you on their map.
 
 ### Map
+**🧭** turns the map with your phone (compass), like Google Maps. Tap it again for north-up.
+
 Tap **Start mapping**, then drive or walk. Meshscout pings on a private channel and records which repeaters heard you, and how well, at each spot. The map becomes a **coverage heatmap**. **Drives** (in Tools) keeps each trip.
 
 ### Contacts
@@ -36,8 +38,9 @@ Tap **Start mapping**, then drive or walk. Meshscout pings on a private channel 
 
 - **People · Repeaters · Rooms:** contacts saved on your radio, nearest first.
 - **Heard:** adverts your radio picked up. Tap **+ Add**.
+- **⚙** next to the tabs opens Contacts settings (auto-add by type).
 - **Tap someone** for their page:
-  - People: **Message**, **Show on map**, **Delete contact**
+  - People: **Message**, **Show on map**, **Find route**, **Reset route**, **Share nearby**, **Delete contact**
   - Repeaters: **Log in** (status, neighbors, settings, console), **Show on map**, **Delete contact**
 - **☑ Select:** tick several, then **Delete N** (it asks twice).
 - **＋ Add:**
@@ -61,7 +64,7 @@ New contacts are **added by hand** by default, so your list doesn't fill up with
 | **Waterfall** | What your radio hears, as it happens |
 | **Drives** | Your mapping trips |
 | **Share contact** | Your QR code |
-| **Settings** | App options, and the **Radio** tab: name, preset, power, auto-add, switching firmware on dual-boot radios |
+| **Settings** | App options, and the **Radio** tab: name, preset, power, auto-add by type, path hash size, region, **key backup / restore**, switching firmware on dual-boot radios |
 | **Ham / Prep** | Reference pages |
 | **Theme** | Default, Night, Neon, Kirby, Military, Survivalist, Desert |
 | **About** | Version, credits, link to this page |

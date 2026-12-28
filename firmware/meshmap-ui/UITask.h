@@ -118,6 +118,8 @@ private:
   void addHeard(const uint8_t* key, int keyLen, int16_t snr4);
   void loadPings();
   void loadMsgs();
+  void keepPath(MMMsg& m, mesh::Packet* pkt);
+  void chime(uint8_t vol);
   void saveMsgs();
   uint32_t _msgsDirtyAt = 0;
   void msgStored();
