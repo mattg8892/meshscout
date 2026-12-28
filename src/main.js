@@ -3351,6 +3351,7 @@ const THEMES = [
   { id: 'kirby', name: 'Kirby', desc: 'Soft blush, raspberry', c: ['#FCE4F0', '#FFF9FC', '#C72A78'] },
   { id: 'military', name: 'Military', desc: 'Muted olive, field gray', c: ['#242B23', '#303A2D', '#B5C789'] },
   { id: 'survivalist', name: 'Survivalist', desc: 'Sand, burnt orange', c: ['#E8D8BC', '#FBF1DD', '#A94822'] },
+  { id: 'desert', name: 'Desert', desc: 'Desert tan, coyote brown', c: ['#CDB892', '#E6D6B4', '#7A5A2E'] },
 ];
 function applyTheme(id) {
   const t = THEMES.find(x => x.id === id) || THEMES[0];

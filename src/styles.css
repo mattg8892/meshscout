@@ -16,6 +16,8 @@ body[data-theme="kirby"] { --bg: #FCE4F0; --card: #FFF9FC; --second: #FFEAF4; --
   --acc: #C72A78; --red: #BF3055; --green: #247A62; --yel: #926000; --orange: #B44C27; --logo: #C72A78; --onacc: #FFFFFF; --field: #FFF3F9; --shadow: 0 1px 2px rgba(57,33,55,.06); color-scheme: light; }
 body[data-theme="military"] { --bg: #242B23; --card: #303A2D; --second: #3E4935; --line: #5F6B50; --txt: #F3F0DE; --dim: #BCC5AA;
   --acc: #B5C789; --red: #F08079; --green: #A7D87A; --yel: #EDC872; --orange: #F2AA72; --logo: #B5C789; --onacc: #242B23; --field: #2A3228; --shadow: none; color-scheme: dark; }
+body[data-theme="desert"] { --bg: #CDB892; --card: #E6D6B4; --second: #D8C49E; --line: #A89168; --txt: #2E2418; --dim: #5E4E38;
+  --acc: #7A5A2E; --red: #A3322C; --green: #4E6B2E; --yel: #8A6410; --orange: #A65A1E; --logo: #7A5A2E; --onacc: #FFFFFF; --field: #EFE2C6; --shadow: 0 1px 2px rgba(46,36,24,.10); color-scheme: light; }
 body[data-theme="survivalist"] { --bg: #E8D8BC; --card: #FBF1DD; --second: #E4CFAE; --line: #BCA27C; --txt: #38291F; --dim: #6F5C48;
   --acc: #A94822; --red: #A82E2C; --green: #436D37; --yel: #82580D; --orange: #A94822; --logo: #A94822; --onacc: #FFFFFF; --field: #F6EAD3; --shadow: 0 1px 2px rgba(56,41,31,.08); color-scheme: light; }
 

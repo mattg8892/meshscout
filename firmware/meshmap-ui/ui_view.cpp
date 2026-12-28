@@ -34,11 +34,12 @@ static const MMTheme THEMES[] = {
   {"Military", "Muted olive, field gray", {0x242B23, 0x303A2D, 0x3E4935, 0x5F6B50, 0xF3F0DE, 0xBCC5AA, 0xB5C789, 0xF08079, 0xA7D87A, 0xEDC872, 0xF2AA72, 0xB5C789}, false},
   {"Survivalist", "Sand, burnt orange", {0xE8D8BC, 0xFBF1DD, 0xE4CFAE, 0xBCA27C, 0x38291F, 0x6F5C48, 0xA94822, 0xA82E2C, 0x436D37, 0x82580D, 0xA94822, 0xA94822}, true},
   {"Teal", "Deep sea, bright teal", {0x07191A, 0x0D2628, 0x143436, 0x24504F, 0xEAFBF8, 0x93B8B3, 0x1ED7C3, 0xFF6F7A, 0x5FE0A0, 0xFFD45E, 0xFFA15C, 0x1ED7C3}, false},
+  {"Desert", "Desert tan, coyote brown", {0xCDB892, 0xE6D6B4, 0xD8C49E, 0xA89168, 0x2E2418, 0x5E4E38, 0x7A5A2E, 0xA3322C, 0x4E6B2E, 0x8A6410, 0xA65A1E, 0x7A5A2E}, true},
   // not a choice: the map's own colors (streets, coverage, pings look the same in every theme)
   {"Map", "", {0x081619, 0x0E262A, 0x163A3C, 0x1E4848, 0xF0FAF6, 0x8AB2A8, 0x50E896, 0xFF505A, 0x78F5A5, 0xFFD23C, 0xFF8C32, 0x50E896}, false},
 };
-static const int N_THEMES = 7;          // the ones you can pick
-static const int MAP_THEME = 7;
+static const int N_THEMES = 8;          // the ones you can pick
+static const int MAP_THEME = 8;
 static int s_theme = 0;
 static bool s_light = true;
 static uint16_t BG, CARD, SECOND, LINE, TXT, DIM, ACC, RED, GREEN, YEL, ORANGE, LOGO;
