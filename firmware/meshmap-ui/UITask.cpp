@@ -306,7 +306,6 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
       bootAlert("LAST START DID NOT FINISH CLEANLY");
       snprintf(b, sizeof(b), "main: %s", g_stageUI); bootAlert(b);
       snprintf(b, sizeof(b), "screen: %s", g_stageRender); bootAlert(b);
-      bootAlert("(photo this for Claude)");
       if (sfb) splashRun(6000); else delay(6000);
     }
     g_stageMagic = MM_STAGE_MAGIC; stageUI("begin"); meshmapStageRender("not started");
