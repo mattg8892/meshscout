@@ -51,7 +51,12 @@ jobs:
       - name: Build Meshtastic
         working-directory: mt
         run: |
-          pio pkg install -e ${{ matrix.board.mt }}
+          # the PlatformIO registry sometimes fails a download: retry, then fetch LovyanGFX from GitHub instead
+          ok=0; for i in 1 2 3; do if pio pkg install -e ${{ matrix.board.mt }}; then ok=1; break; fi; sleep 30; done
+          if [ $ok = 0 ]; then
+            grep -rl "lovyan03/LovyanGFX" --include=*.ini . | xargs -r sed -i -E 's#lovyan03/LovyanGFX *@ *\^?([0-9.]+)#https://github.com/lovyan03/LovyanGFX/archive/refs/tags/\1.zip#'
+            pio pkg install -e ${{ matrix.board.mt }}
+          fi
           python3 ../meshmap/firmware/dualboot_meshtastic_ui.py
           pio run -e ${{ matrix.board.mt }}
       - name: Merge
