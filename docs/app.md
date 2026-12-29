@@ -30,6 +30,8 @@ Your radio, battery, what it's hearing, and recent messages.
 ### Map
 **🧭** turns the map with your phone (compass), like Google Maps. Tap it again for north-up.
 
+**⛶ Big map** hides the top bar and tabs so the map fills the screen. Tap it again, or press Back, to leave.
+
 Tap **Start mapping**, then drive or walk. Meshscout pings on a private channel and records which repeaters heard you, and how well, at each spot. The map becomes a **coverage heatmap**. **Drives** (in Tools) keeps each trip.
 
 ### Contacts
@@ -41,6 +43,7 @@ Tap **Start mapping**, then drive or walk. Meshscout pings on a private channel 
 - **⚙** next to the tabs opens Contacts settings (auto-add by type).
 - **Tap someone** for their page:
   - People: **Message**, **Show on map**, **Find route**, **Reset route**, **Share nearby**, **Delete contact**
+  - Room servers: also **Admin log in** (use the admin password; the Console tab can send `advert`)
   - Repeaters: **Log in** (status, neighbors, settings, console), **Show on map**, **Delete contact**
 - **☑ Select:** tick several, then **Delete N** (it asks twice).
 - **＋ Add:**

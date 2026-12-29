@@ -1059,7 +1059,7 @@ function routeHtml(r, m) {
     const h = m && m.hops != null ? (m.direct ? 'direct' : `${m.hops} hop${m.hops === 1 ? '' : 's'}`) : '';
     return `<div class="route">${h ? `<span>${h}</span>` : ''}${m && m.snr != null ? `<span class="snrPill" style="background:${snrColor(m.snr)}">${m.snr} dB</span>` : ''}${!h && !(m && m.snr != null) ? '<span>route not captured</span>' : ''}</div>`;
   }
-  const hops = (r.path || []).map(id => `<span class="hop${findRep(id) ? ' known' : ''}">${esc(repName(id) ? repName(id).slice(0, 14) : id)}</span>`);
+  const hops = (r.path || []).map(id => `<span class="hop${findRep(id) ? ' known' : ''}">${esc(repName(id) || id)}</span>`);
   const chain = hops.length ? hops.join('<span class="arrow">›</span>') + '<span class="arrow">›</span><span>you</span>' : '<span>direct to you</span>';
   return `<div class="route">${chain}<span class="snrPill" style="background:${snrColor(r.snr)}">${r.snr} dB</span>${r.approx ? '<span>≈</span>' : ''}</div>`;
 }
@@ -1438,8 +1438,14 @@ function backToReturn() {
   finally { NAV.restoring = false; }
   return true;
 }
+function setBigMap(on) {
+  document.body.classList.toggle('bigmap', on);
+  $('#bigMapBtn').classList.toggle('on', on);
+  setTimeout(() => { try { map.invalidateSize(); } catch (e) { } }, 60);
+}
 function goBack() {
   if (!$('#modal').hidden) { closeModal(); return true; }
+  if (document.body.classList.contains('bigmap')) { setBigMap(false); return true; }   // back: leave the big map first
   if (typeof wf !== 'undefined' && wf.isOpen && wf.isOpen()) { wf.close(); return true; }
   if (backToReturn()) return true;
   if (S.card) { closeContactCard(); return true; }
@@ -1738,7 +1744,7 @@ const avTxt = c => c.type === 2 ? '▲' : esc((c.name || '?').trim()[0] || '?').
 function pathChips(path) {
   if (!path) return '<span class="meta">No known path yet · messages flood</span>';
   if (!path.length) return '<span class="meta">Direct (zero hops)</span>';
-  return `<span class="route">${path.map(id => `<span class="hop${findRep(id) ? ' known' : ''}">${esc(repName(id) ? repName(id).slice(0, 14) : id)}</span>`).join('<span class="arrow">›</span>')}</span>`;
+  return `<span class="route">${path.map(id => `<span class="hop${findRep(id) ? ' known' : ''}">${esc(repName(id) || id)}</span>`).join('<span class="arrow">›</span>')}</span>`;
 }
 
 function drawContacts() {
@@ -1831,6 +1837,7 @@ function contactSheet(c) {
   const box = modal(`<h3>${esc(c.name)}</h3><div class="kv">${rows.map(([k, v]) => `<span>${k}</span><div>${esc(String(v))}</div>`).join('')}</div>
     <div class="menuList" style="margin-top:10px">
       ${mc && c.type === 2 ? '<button data-m="login" class="primary">Log in</button>' : ''}
+      ${mc && c.type === 3 ? '<button data-m="login">Admin log in</button>' : ''}
       ${canMsg ? '<button data-m="msg" class="primary">Message</button>' : ''}
       ${c.lat != null ? '<button data-m="map">Show on map</button>' : ''}
       ${mc && c.type !== 2 ? '<div class="row"><button data-m="find">Find route</button><button data-m="reset"' + (c.path ? '' : ' disabled') + '>Reset route</button></div>' : ''}
@@ -1912,6 +1919,7 @@ document.addEventListener('click', e => {
   if (Date.now() - viewAt < 450 && !e.target.closest('#tabs')) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 function showTab(t) {
+  if (t !== 'map' && document.body.classList.contains('bigmap')) setBigMap(false);
   if (t !== S.tab) { viewAt = Date.now(); if (!NAV.restoring) S.returnTo = null; }
   if (t === 'chat' && S.routeFrom) closeRoute();   // going back to the chat ends the route view
   S.tab = t;
@@ -2551,6 +2559,7 @@ $$('.mapBtn').forEach(b => b.onclick = () => S.mapping ? stopMapping() : startMa
 $$('.pingBtn').forEach(b => b.onclick = () => doPing());
 // 🧭: the map turns with the phone (compass), like Google Maps; tap again for north-up
 S.compass = false;
+$('#bigMapBtn').onclick = () => setBigMap(!document.body.classList.contains('bigmap'));
 $('#compassBtn').onclick = () => {
   S.compass = !S.compass;
   $('#compassBtn').classList.toggle('on', S.compass);

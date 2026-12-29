@@ -6,6 +6,11 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**App v1.8** (catching up with the radios)
+- **Big map:** ⛶ on the map hides the top bar and tabs so the map fills the screen. Tap it again or press Back to leave.
+- **Room servers: Admin log in** on the room's contact page (status, neighbors, settings, console).
+- Message routes show full repeater names.
+
 **T-Deck v1.10 · V4 v1.10**
 - **Every page scrolls** (drag, or the trackball), so nothing is ever cut off the bottom. A thin bar on the right shows there's more.
 - **Room servers: Admin log in** on the room's page. Log in with the admin password, then use Console (e.g. `advert`).

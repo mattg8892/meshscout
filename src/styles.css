@@ -155,6 +155,12 @@ body[data-theme="night"] .mrow .nm, body[data-theme="neon"] .mrow .nm, body[data
 #map { position: absolute; inset: 0; top: calc(var(--st) + var(--top)); background: #10181c; }
 .leaflet-container { background: #10181c; font: 13.5px 'DM Sans', system-ui, sans-serif; }
 .leaflet-control-attribution { font-size: 9px; opacity: .7; }
+/* big map: the map fills the whole screen (top bar and tabs hidden) */
+body.bigmap #top, body.bigmap #tabs { display: none; }
+body.bigmap #view-map { bottom: var(--sb); }
+body.bigmap #map { top: var(--st); }
+body.bigmap #mapTools, body.bigmap .modeSeg { top: calc(var(--st) + 10px); }
+#bigMapBtn.on { background: var(--acc); color: #fff; }
 #mapTools { position: absolute; right: 10px; top: calc(var(--st) + var(--top) + 10px); z-index: 1000; display: grid; gap: 8px; }
 .round { width: 42px; height: 42px; min-height: 42px; padding: 0; border-radius: 12px; background: var(--card); font-size: 18px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
 .round.small { width: 38px; height: 38px; min-height: 38px; font-size: 22px; }
