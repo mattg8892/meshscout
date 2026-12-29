@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Pack a tile folder into numbered zips, each under 1.9 GB (GitHub release files must be < 2 GB).
 usage: zip_parts.py ROOT SUBDIR OUTDIR NAME [MAXZOOM]  ->  OUTDIR/NAME-part01.zip, -part02.zip, ...
-MAXZOOM: leave out zoom levels above it (the Lite pack is the same tiles, up to zoom 12).
+MAXZOOM: leave out zoom levels above it (the Lite pack is the same tiles, up to zoom 13).
 Tiles are already compressed PNGs, so the zips are stored (no compression): fast."""
 import os, sys, zipfile
 root, sub, outdir, name = sys.argv[1:5]

@@ -7,7 +7,7 @@ Every street in the lower 48 US states, drawn from OpenStreetMap. The same card 
 | Pack | Detail | Size | Pick it if |
 |---|---|---|---|
 | **Full** (`Meshscout-US-streets-part01` … `part04`) | zoom 5–14: every street, readable up close | about 12 GB, 2.4 million files | you want the most detail |
-| **Lite** (`Meshscout-US-streets-lite-part01`) | zoom 5–12: towns and roads, softer up close | about 1 GB | you want it quicker on the radio, a small card, or a fast copy |
+| **Lite** (`Meshscout-US-streets-lite-part01`, `part02`) | zoom 5–13: every street down to about a ½-mile-wide view | about 3 GB, 600,000 files | you want it quicker, a smaller card, or a fast copy |
 
 Use one or the other, not both. Download every part of the pack you picked from the **US street maps** release on the [Releases page](../../../releases).
 
@@ -59,7 +59,7 @@ The render kit is in `firmware/tools/pc-render/`. You need Windows 10/11, about 
    - First time only: if Linux for Windows (WSL) isn't installed, it installs it. Restart the PC, open **Ubuntu** from the Start menu once to set a username and password, then double-click the .bat again.
 3. When it says **Done**, the zips are in the `output` folder.
 
-4. **Lite pack:** after the full render, double-click **Make-Lite-Maps.bat**. It zips zoom 5–12 from the tiles you already rendered (a few minutes, no new rendering) into `Meshscout-US-streets-lite-part01.zip`.
+4. **Lite pack:** after the full render, double-click **Make-Lite-Maps.bat**. It zips zoom 5–13 from the tiles you already rendered (no new rendering) into `Meshscout-US-streets-lite-partXX.zip`.
 
 You can close it at any time: run it again and it picks up where it stopped. If the .bat gives you trouble, open Ubuntu and run `bash render_us.sh` from the kit folder instead.
 

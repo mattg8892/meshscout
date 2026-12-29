@@ -10,7 +10,7 @@ Newest first. Versions match the file names on the [Releases page](../../release
 - Fix: the map's light / dark button now works with the normal (dark) map pack: the tiles turn light on the radio.
 
 **Maps**
-- New **Lite** map pack option (zoom 5–12, about 1 GB): smaller and quicker. The render kit's **Make-Lite-Maps.bat** makes it from a full render.
+- New **Lite** map pack option (zoom 5–13, about 3 GB, closest view about ½ mile): smaller and quicker. The render kit's **Make-Lite-Maps.bat** makes it from a full render.
 - Maps guide: what to do when each zip unzipped into its own folder.
 
 ## 2026-12-28
