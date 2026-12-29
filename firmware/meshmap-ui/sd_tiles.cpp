@@ -22,11 +22,27 @@ static uint32_t s_tick = 0;
 static uint8_t* s_png = nullptr;      // file bytes
 static PNG* s_dec = nullptr;        // ~45 KB: lives in PSRAM, internal RAM is tight on the T-Deck
 static uint16_t* s_dst = nullptr;
+static bool s_recolor = false;
+// Dark tile -> light tile: flip how bright each pixel is but keep its color (navy -> pale blue-grey, white roads -> dark grey)
+static inline uint16_t toLight(uint16_t c) {
+  int r = (c >> 11) << 3, g = ((c >> 5) & 63) << 2, b = (c & 31) << 3;
+  int mx = r > g ? (r > b ? r : b) : (g > b ? g : b), mn = r < g ? (r < b ? r : b) : (g < b ? g : b);
+  int k = 255 - (mx + mn);
+  r += k; g += k; b += k;
+  r = r < 0 ? 0 : r > 255 ? 255 : r; g = g < 0 ? 0 : g > 255 ? 255 : g; b = b < 0 ? 0 : b > 255 ? 255 : b;
+  // softer (roads dark grey, not black) and a touch warmer, like paper
+  r = 56 + r * 190 / 255; g = 54 + g * 186 / 255; b = 48 + b * 180 / 255;
+  return (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+}
 
 static uint32_t tkey(int z, int x, int y) { return ((uint32_t)z << 27) ^ ((uint32_t)x << 13) ^ (uint32_t)y ^ ((uint32_t)x >> 19) * 2654435761u; }
 
 static void drawLine(PNGDRAW* d) {
-  if (d->y < 256 && d->iWidth == 256) s_dec->getLineAsRGB565(d, s_dst + d->y * 256, PNG_RGB565_LITTLE_ENDIAN, 0xffffffff);
+  if (d->y < 256 && d->iWidth == 256) {
+    uint16_t* row = s_dst + d->y * 256;
+    s_dec->getLineAsRGB565(d, row, PNG_RGB565_LITTLE_ENDIAN, 0xffffffff);
+    if (s_recolor) for (int i = 0; i < 256; i++) row[i] = toLight(row[i]);
+  }
 }
 // PNGdec's callback returns void in older versions and int in newer ones: accept either
 template <typename R> struct DrawCb;
@@ -79,7 +95,14 @@ bool SDTiles::begin() {
 }
 
 void SDTiles::setLight(bool light) {
-  if (!cardOk || !hasLight) return;
+  if (!cardOk) return;
+  if (!hasLight) {   // only the dark pack: light mode recolors it as tiles load
+    bool want = light && !strcmp(style, "meshmap");
+    if (want == recolor) return;
+    recolor = s_recolor = want;
+    for (auto& sl : s_slots) sl.z = -1;                   // reload what's on screen in the new look
+    return;
+  }
   bool isLight = !strcmp(style, "meshmap-light");
   if (light == isLight) return;
   if (!light && !SD.exists("/maps/meshmap")) return;      // only a light pack on the card

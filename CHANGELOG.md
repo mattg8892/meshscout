@@ -4,6 +4,15 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 **Updating?** If your radio already runs Meshscout, use the **UPDATE-only** file (no erase). See [Flashing](docs/flashing.md).
 
+## 2026-12-29
+
+**T-Deck v1.13**
+- Fix: the map's light / dark button now works with the normal (dark) map pack: the tiles turn light on the radio.
+
+**Maps**
+- New **Lite** map pack option (zoom 5–12, about 1 GB): smaller and quicker. The render kit's **Make-Lite-Maps.bat** makes it from a full render.
+- Maps guide: what to do when each zip unzipped into its own folder.
+
 ## 2026-12-28
 
 **T-Deck v1.12 · V4 v1.12**

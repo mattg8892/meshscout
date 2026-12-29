@@ -11,6 +11,7 @@ public:
   const uint16_t* get(int z, int x, int y) override;
   void setLight(bool light) override;   // /maps/meshmap-light when it's on the card
   bool cardOk = false;
+  bool recolor = false;               // light mode with only the dark pack: tiles are turned light as they load
   int zReal = -1;                     // most detailed zoom actually on the card (zMax adds 2 enlarged steps)
   static const int EXTRA_Z = 2;
   char style[24] = "";

@@ -1,11 +1,17 @@
 # Offline street maps for the radio's SD card
 
-Every street in the lower 48 US states, zoom 5 to 14, drawn from OpenStreetMap. It's about 12 GB once unzipped, in roughly 2.4 million small map tiles. The same card works on the MeshCore side (Meshscout screen) and on the Meshtastic side of a dual-boot radio.
+Every street in the lower 48 US states, drawn from OpenStreetMap. The same card works on the MeshCore side (Meshscout screen) and on the Meshtastic side of a dual-boot radio.
 
-## 1. Download
+## 1. Pick a map pack and download it
 
-From the **US street maps** release on the [Releases page](../../../releases), download all four parts:
-`Meshscout-US-streets-part01.zip`, `part02`, `part03`, `part04`.
+| Pack | Detail | Size | Pick it if |
+|---|---|---|---|
+| **Full** (`Meshscout-US-streets-part01` … `part04`) | zoom 5–14: every street, readable up close | about 12 GB, 2.4 million files | you want the most detail |
+| **Lite** (`Meshscout-US-streets-lite-part01`) | zoom 5–12: towns and roads, softer up close | about 1 GB | you want it quicker on the radio, a small card, or a fast copy |
+
+Use one or the other, not both. Download every part of the pack you picked from the **US street maps** release on the [Releases page](../../../releases).
+
+**Light or dark:** the packs are dark. The map's ☀ button turns them light on the radio, no second download needed.
 
 ## 2. Format the SD card the right way (important)
 
@@ -21,7 +27,7 @@ Format the card as **FAT32 with a 4096-byte cluster size**:
 - **Windows:** the built-in tool won't do FAT32 on cards over 32 GB, so use a free tool like **Rufus** or **guiformat (FAT32 Format)** and set the cluster size to **4096**.
 - **Mac:** Disk Utility → MS-DOS (FAT) works, or use the Terminal: `sudo newfs_msdos -F 32 -c 8 /dev/diskN` (replace N with your card's disk number; 8 sectors = 4 KB).
 
-A 32 GB card is plenty.
+A 32 GB card is plenty. On big cards (64 GB and up) Rufus may only offer **16 KB** as the smallest cluster: that's fine, the Full pack then takes about 40 GB.
 
 ## 3. Copy the maps
 
@@ -33,9 +39,10 @@ A 32 GB card is plenty.
        5/ 6/ 7/ … 14/
    ```
    If you see `maps/maps/...` or `Meshscout-US-streets-part01/maps/...`, the unzip added a folder level: move the inner `maps` folder to the top of the card.
+   **Each part ended up in its own folder** (`Meshscout-US-streets-part01`, `part02`, …)? Open each one, cut its `maps` folder (Ctrl+X) and paste it at the top of the card (Ctrl+V). Windows merges them. If it asks about `README.txt`, either answer is fine: every tile is in only one part.
 3. Expect this to take a while (often a few hours), because there are millions of small files. Let it finish.
 
-Put the card in the radio and open the map. If it shows the wrong place, wait for a GPS fix.
+Put the card in the radio and **restart it** (it checks the card when it starts), then open the map. If it shows the wrong place, wait for a GPS fix, or open a repeater in Contacts and tap Map to jump there.
 
 ## Make your own maps
 
@@ -51,6 +58,8 @@ The render kit is in `firmware/tools/pc-render/`. You need Windows 10/11, about 
 2. Double-click **Render-US-Maps.bat**.
    - First time only: if Linux for Windows (WSL) isn't installed, it installs it. Restart the PC, open **Ubuntu** from the Start menu once to set a username and password, then double-click the .bat again.
 3. When it says **Done**, the zips are in the `output` folder.
+
+4. **Lite pack:** after the full render, double-click **Make-Lite-Maps.bat**. It zips zoom 5–12 from the tiles you already rendered (a few minutes, no new rendering) into `Meshscout-US-streets-lite-part01.zip`.
 
 You can close it at any time: run it again and it picks up where it stopped. If the .bat gives you trouble, open Ubuntu and run `bash render_us.sh` from the kit folder instead.
 
