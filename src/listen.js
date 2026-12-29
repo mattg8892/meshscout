@@ -104,7 +104,28 @@ ${row('FRS/GMRS 15–22', '462.550 – 462.725 MHz', 'GMRS repeaters listen on 4
 </table></div></details>
 
 <details class="hRow"><summary><b>🚂 Railroad</b><em>FM</em></summary><div class="hamCard">
-<p class="small">Railroads use about <b>159.8–161.6 MHz</b> in 15 kHz steps. Scan that range near a busy line to find the dispatcher and road channels. Some lines are switching to digital, which you can't hear.</p></div></details>
+<p class="small">Railroads use about <b>159.8–161.6 MHz</b> in 15 kHz steps. Scan that range near a busy line to find the dispatcher and road channels. Some lines are switching to digital, which you can't hear.</p>
+<p class="small"><b>Chicago, Kenosha, Racine and Milwaukee</b></p>
+<table class="hamSteps">
+${row('UP North (Metra)', '161.040 MHz', 'Union Pacific Kenosha Sub, Clybourn to Kenosha and on north (AAR 62). Metra UP-North trains and UP freight.')}
+${row('UP North, Chicago', '160.890 MHz', 'Ogilvie to Clybourn (AAR 52).')}
+${row('UP Milwaukee Sub', '160.485 MHz', 'Union Pacific freight line west of the lakeshore, north end (AAR 25).')}
+${row('CPKC C&M Sub', '160.770 MHz', 'Chicago to Milwaukee through Sturtevant: Amtrak Hiawatha, Borealis, Empire Builder and CPKC freight (AAR 44).')}
+${row('Chicago Union Station', '160.305 MHz', 'Station and approach (AAR 13).')}
+${row('Metra Police', '160.605 MHz', 'Metra police control (AAR 33).')}
+</table>
+<p class="small"><b>CTA "L" trains (Chicago)</b> · UHF, set narrow FM</p>
+<table class="hamSteps">
+${row('Blue / Pink', '471.0375 MHz', 'Blue and Pink Line operations.')}
+${row('Green / Orange', '471.0625 MHz', '')}
+${row('Brown / Purple / Yellow', '471.0875 MHz', '')}
+${row('Red', '471.1125 MHz', '')}
+${row('Rail emergency', '470.9875 MHz', 'Emergency and power control.')}
+</table></div></details>
 
 <details class="hRow"><summary><b>🚒 Police, fire, EMS</b><em></em></summary><div class="hamCard">
-<p class="small">Many agencies across the US are now <b>digital</b> (P25 and statewide trunked systems), which an ordinary FM radio can't decode. Some rural fire paging and county channels are still analog FM around 150–160 and 453–460 MHz. Search "[your county] scanner frequencies" while you have internet, and write down any analog ones.</p></div></details>`;
+<p class="small">Many agencies across the US are now <b>digital</b> (P25 and statewide trunked systems), which an ordinary FM radio can't decode. Some rural fire paging and county channels are still analog FM around 150–160 and 453–460 MHz. Search "[your county] scanner frequencies" while you have internet, and write down any analog ones.</p>
+<p class="small"><b>Racine County</b></p>
+<table class="hamSteps">
+${row('Racine police (county F2)', '154.755 MHz', 'Racine County dispatch, police. Analog FM where you can hear it.')}
+</table></div></details>`;

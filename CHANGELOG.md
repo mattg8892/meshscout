@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-29
 
+**App v1.10**
+- Listen list: Chicago / Kenosha / Racine / Milwaukee railroad channels (UP North, UP Milwaukee Sub, CPKC C&M, Union Station, Metra police), CTA "L" train channels, and Racine County police 154.755.
+
 **T-Deck v1.15 · V4 v1.15 · App v1.9**
 - **Messages retry the way the MeshCore app does:** if a DM or room post isn't confirmed, it's sent again up to 3 times (a short random wait between), and the last retry forgets the saved route and floods it through the whole mesh, which also learns the new route. You shouldn't need Route → Reset when you move around anymore.
 - Room login: if there's no answer on the saved route, it forgets it and tries once through the mesh.
