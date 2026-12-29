@@ -17,7 +17,7 @@ Every screen, what it does and how to get around. Works on the **T-Deck** and **
 
 The bar along the bottom: **Home · Chat · Map · Contacts · Tools**. The red number on Chat is your total unread messages.
 
-**⚙ on each page** opens that page's settings: Home → Display, Chat → Chat settings, Contacts → Contacts settings, Map → map settings. **Tools → Settings** has all of them.
+**⚙ on each page** opens that page's settings: Home → Display, Chat → Chat settings, Contacts → Contacts settings, Map → map settings. **Tools → Settings** has all of them. Every page scrolls: if something looks cut off, drag up.
 
 Anything easy to hit by accident (rotating the screen, switching firmware, deleting) asks **"Are you sure?"** first.
 
@@ -62,6 +62,7 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 - **People · Repeaters · Rooms:** contacts saved on your radio. Repeaters and rooms you've heard nearby show here too.
 - **Heard:** nodes your radio heard but you haven't added. Tap **+Add**.
 - **🔍 Search** (bottom left), or just start typing on the keyboard.
+- **Room servers:** their page has **Admin log in**. Use the admin password, then the Console tab (for example `advert` to send an advert from the room).
 - **Tap anyone** to open their page: location and distance, last heard, ID, **Route** (with **Find** and **Reset**), **Share nearby** (sends them to radios in range), and buttons:
   - People: **Map · Message · Send loc · Delete**
   - Repeaters: **View on map · Log in · Ping target · Delete contact**
@@ -99,7 +100,7 @@ Open the repeater → **Log in** with its admin password:
 | Tile | What it does |
 |---|---|
 | Advert here / Advert flood | Announce yourself nearby / across the mesh |
-| Display | Brightness and screensaver |
+| Display | Brightness, screensaver, keyboard light (scroll down) |
 | My contact | Your QR code |
 | Controls / Touch | Trackball style / calibrate the touch screen |
 | Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |

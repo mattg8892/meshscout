@@ -137,6 +137,10 @@ char MeshMapKeys::key() {
   if (Wire.requestFrom(0x55, 1) != 1) return 0;
   return (char)Wire.read();
 }
+void MeshMapKeys::light(uint8_t level) {   // LilyGO keyboard firmware: command 0x01 + brightness
+  if (!ok) return;
+  Wire.beginTransmission(0x55); Wire.write(0x01); Wire.write(level); Wire.endTransmission();
+}
 void MeshMapKeys::ball(int& dx, int& dy, bool& click) {
   // Calm it down: 8 pin changes per step, one step at a time, at most one step every 150 ms.
   // Anything extra from a fast flick is dropped instead of piling up.

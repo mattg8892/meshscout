@@ -9,21 +9,30 @@ class MMFrameBuffer : public Adafruit_GFX {
 public:
   uint16_t* buf = nullptr;
   int16_t cx0 = 0, cy0 = 0, cx1 = 320, cy1 = 240;   // clip [x0,x1) [y0,y1)
+  // Scrolling pages: everything is drawn shifted by oy, and never outside rows [py0, py1)
+  // (between the page's header and the bottom bar). Normally oy = 0 and the page is the whole screen.
+  int16_t oy = 0, py0 = 0, py1 = 32767;
 
   MMFrameBuffer(int16_t w, int16_t h, uint16_t* mem) : Adafruit_GFX(w, h), buf(mem) {
     cx1 = w; cy1 = h;
   }
   void setClip(int x, int y, int w, int h) {
-    cx0 = x < 0 ? 0 : x; cy0 = y < 0 ? 0 : y;
-    cx1 = x + w > _width ? _width : x + w; cy1 = y + h > _height ? _height : y + h;
+    y += oy;
+    cx0 = x < 0 ? 0 : x; cy0 = y < py0 ? py0 : y;
+    cx1 = x + w > _width ? _width : x + w; cy1 = y + h > py1 ? py1 : y + h;
+    if (cy1 > _height) cy1 = _height;
+    if (cy1 < cy0) cy1 = cy0;
   }
-  void noClip() { cx0 = 0; cy0 = 0; cx1 = _width; cy1 = _height; }
+  void noClip() { cx0 = 0; cy0 = py0; cx1 = _width; cy1 = py1 > _height ? _height : py1; }
+  void pageReset() { oy = 0; py0 = 0; py1 = 32767; noClip(); }
 
   void drawPixel(int16_t x, int16_t y, uint16_t c) override {
+    y += oy;
     if (x < cx0 || y < cy0 || x >= cx1 || y >= cy1) return;
     buf[y * _width + x] = c;
   }
   void fillRect(int16_t x, int16_t y, int16_t w, int16_t h, uint16_t c) override {
+    y += oy;
     int x0 = x < cx0 ? cx0 : x, y0 = y < cy0 ? cy0 : y;
     int x1 = x + w > cx1 ? cx1 : x + w, y1 = y + h > cy1 ? cy1 : y + h;
     if (x0 >= x1 || y0 >= y1) return;
@@ -35,17 +44,19 @@ public:
   void drawFastHLine(int16_t x, int16_t y, int16_t w, uint16_t c) override { fillRect(x, y, w, 1, c); }
   void drawFastVLine(int16_t x, int16_t y, int16_t h, uint16_t c) override { fillRect(x, y, 1, h, c); }
   void fillScreen(uint16_t c) override {
-    int16_t a = cx0, b = cy0, d = cx1, e = cy1;
-    noClip(); fillRect(0, 0, _width, _height, c);
-    cx0 = a; cy0 = b; cx1 = d; cy1 = e;
+    int16_t a = cx0, b = cy0, d = cx1, e = cy1, o = oy, p0 = py0, p1 = py1;
+    pageReset(); fillRect(0, 0, _width, _height, c);
+    cx0 = a; cy0 = b; cx1 = d; cy1 = e; oy = o; py0 = p0; py1 = p1;
   }
   // blend a color into a pixel (alpha 0..255), for soft glows
   void blendPixel(int16_t x, int16_t y, uint16_t c, uint8_t a) {
+    y += oy;
     if (x < cx0 || y < cy0 || x >= cx1 || y >= cy1) return;
     uint16_t& d = buf[y * _width + x];
     d = mix(d, c, a);
   }
   void blendRect(int x, int y, int w, int h, uint16_t c, uint8_t a) {
+    y += oy;
     int x0 = x < cx0 ? cx0 : x, y0 = y < cy0 ? cy0 : y;
     int x1 = x + w > cx1 ? cx1 : x + w, y1 = y + h > cy1 ? cy1 : y + h;
     for (int yy = y0; yy < y1; yy++) {

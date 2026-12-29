@@ -118,6 +118,7 @@ void (*mmAuditText)(int x, int y, int w, const AAFont* f, const char* str, int c
 #endif
 void MMView::text(int x, int y, const char* str, uint16_t c, const AAFont* f) {
   if (!f) f = F12;
+  if (pageOn) { int b = y + f->lineH - f->ascent; if (b > pageBot) pageBot = b; }
 #ifdef MM_AUDIT
   if (mmAuditText && *str) mmAuditText(x, y, textW(str, f), f, str, g.cx0, g.cx1, g.cy0, g.cy1);
 #endif
@@ -291,6 +292,13 @@ void MMView::icon(const char* name, int x, int y, uint16_t c) {
 // Everything you can press is recorded while drawing: taps and the trackball use the same list.
 void MMView::hit(uint8_t id, int16_t arg, int x, int y, int w, int h, bool focusable, bool seg) {
   if (nTgt >= MM_MAX_TGT) return;
+  if (pageOn) {   // scrolling page: where it is on screen now, and only the part that shows
+    if (y + h > pageBot) pageBot = y + h;
+    y += g.oy;
+    if (y < g.py0) { h -= g.py0 - y; y = g.py0; }
+    if (y + h > g.py1) h = g.py1 - y;
+    if (h <= 2) return;
+  }
   tgts[nTgt++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, seg, focusable, id, arg};
 }
 void MMView::tgt(int x, int y, int w, int h, bool seg) { hit(H_NONE, 0, x, y, w, h, true, seg); }
@@ -361,8 +369,12 @@ void MMView::input(uint8_t id, int x, int y, int w, int h, const char* value, co
 }
 // title row on secondary screens: back arrow + 22 px title
 void MMView::title(const char* s, int y) {
+  const bool pg = pageOn; const int16_t o = g.oy;
+  if (pg) { pageOn = false; g.oy = 0; g.py0 = TOP; g.noClip(); }   // the title stays put; the page scrolls under it
   icon("left", 6, y + 4, ACC); hit(H_BACK, 0, 1, y, 24, 24);
   txt(28, y + 12, s, F22B, TXT, 0, W - 33);
+  if (pg && o) g.drawFastHLine(0, y + 23, W, LINE);   // scrolled: a line under the title
+  if (pg) { pageOn = true; g.oy = o; g.py0 = y + 24; g.noClip(); }
 }
 // slider with a 24 px arrow button on each side
 void MMView::slider(uint8_t id, int x, int y, int w, float frac, const char* label, const char* val, int rowh) {
@@ -473,6 +485,14 @@ void MMView::draw() {
   navTrack();
   g.fillScreen(BG);
   if (screen != focusScr) { focus = -1; focusScr = screen; }
+  // Every page scrolls (lists scroll on their own): drawn shifted by the scroll, between the top bar and the nav
+  pageOn = pageScroll();
+  if (screen != lastScr) { if (pageOn) scroll[screen] = 0; lastScr = screen; }
+  if (pageOn) {
+    if (scroll[screen] > maxScroll[screen]) scroll[screen] = maxScroll[screen];
+    if (scroll[screen] < 0) scroll[screen] = 0;
+    pageBot = 0; g.oy = -scroll[screen]; g.py0 = TOP; g.py1 = TABY; g.noClip();
+  }
   switch (screen) {
     case SCR_HOME: drawHome(); break;
     case SCR_CHATS: drawChats(); break;
@@ -502,6 +522,17 @@ void MMView::draw() {
     case SCR_CLOCK: drawClock(); break;
     case SCR_CLEARPINGS: drawClearPings(); break;
     default: break;
+  }
+  if (pageOn) {
+    const int top = g.py0;
+    maxScroll[screen] = pageBot + 6 - TABY > 0 ? pageBot + 6 - TABY : 0;
+    listY0 = top; listY1 = TABY;   // the trackball scrolls it like a list
+    g.pageReset(); pageOn = false;
+    if (maxScroll[screen] > 0) {   // thin scroll bar on the right
+      int track = TABY - top - 4, len = track * track / (track + maxScroll[screen]); if (len < 12) len = 12;
+      int pos = top + 2 + (track - len) * scroll[screen] / maxScroll[screen];
+      g.fillRoundRect(W - 3, pos, 2, len, 1, DIM);
+    }
   }
   g.noClip();
   if (screen != SCR_MAP) s_mapBig = false;
@@ -1984,6 +2015,11 @@ void MMView::drawNodeInfo() {
     else { btn(H_INFOBTN, 4, x, y, half, bh, tgt ? "Ping target (on)" : "Ping target", tgt, "target", F13B); delBtn(x + half + gap, y, cw - half - gap); }
     return;
   }
+  if (type == 3) {   // room server: its owner can log in as admin (status, console: advert, settings)
+    if (PORTRAIT) { btn(H_INFOBTN, 5, x, y, cw, bh, "Admin log in", false, nullptr, F13B); y += bh + gap + 8; delBtn(x, y, cw); }
+    else { btn(H_INFOBTN, 5, x, y, half, bh, "Admin log in", false, nullptr, F13B); delBtn(x + half + gap, y, cw - half - gap); }
+    return;
+  }
   delBtn(x, y + (PORTRAIT ? 8 : 0), cw);
 }
 
@@ -2211,6 +2247,15 @@ void MMView::drawDisplay() {
     dispSlider(H_SL_SAVERT, "Screensaver after", b, s.saverIdx, MM_N_SAVER, 133);
     dispSlider(H_SL_OFF, "Screen off after", b2, oi, MM_N_OFF, 157);
     if (s.saverKind) btn(H_PREVIEW, 0, 5, 182, W - 10, 24, "Preview", true, nullptr, F14B); else { rect(5, 182, W - 10, 24, SECOND, LINE, 6); txt(W / 2, 194, "Preview", F14B, DIM, 1); }
+  }
+  if (hwNav) {   // T-Deck keyboard light (scroll down to it)
+    int y = PORTRAIT ? 296 : 216;
+    txt(6, y + 6, "Keyboard light", PORTRAIT ? F13B : F11B, TXT, 0);
+    y += 14;
+    static const char* const KL[3] = {"On", "Off", "When typing"}, * const KLP[3] = {"On", "Off", "Typing"};
+    const int gap = 4, bw = (W - 10 - 2 * gap) / 3;
+    for (int i = 0; i < 3; i++) btn(H_KBLIGHT, i, 5 + i * (bw + gap), y, i == 2 ? W - 10 - 2 * (bw + gap) : bw, 25, PORTRAIT ? KLP[i] : KL[i], s.kbLight == i, nullptr, F14B);
+    txt(6, y + 38, PORTRAIT ? "Typing: on with a key, off after 10 s." : "When typing: on with a key press, off after 10 s.", F11, DIM, 0, W - 12);
   }
 }
 
@@ -3004,6 +3049,16 @@ void MMView::toggleFollow() {
   toast(mapFollow ? "Centered on you" : "Map unlocked: drag to move", 1500);
 }
 
+// Pages that scroll as a whole (everything except the map, chats, keyboard and screens with their own list)
+bool MMView::pageScroll() const {
+  switch (screen) {
+    case SCR_HOME: case SCR_TOOLS: case SCR_SETUP: case SCR_NEWCHAT: case SCR_THEME: case SCR_MAPSET: case SCR_RADIOCUSTOM:
+    case SCR_DISPLAY: case SCR_QR: case SCR_CONTROLS: case SCR_CLOCK: case SCR_CLEARPINGS: case SCR_NODEINFO: case SCR_ROTATE:
+    case SCR_DELCONTACT: case SCR_SWITCHFW: case SCR_ABOUT: case SCR_ADDMENU: return true;
+    case SCR_REPEATER: return m.rep.state != 2 || m.rep.tab != 1;   // the Neighbors tab has its own list
+    default: return false;
+  }
+}
 void MMView::drag(int dy, int dx) {
   if (screen == SCR_MAP) {
     if (!mapSet || mapMpp <= 0) return;
@@ -3015,7 +3070,7 @@ void MMView::drag(int dy, int dx) {
     return;
   }
   if (screen == SCR_THREAD) scroll[SCR_THREAD] += dy;          // drag down = older
-  else if (screen == SCR_CHATS || screen == SCR_NODES || screen == SCR_CONTACTS || screen == SCR_REPEATER || screen == SCR_PINGTARGET) scroll[screen] -= dy;   // any screen with a scrolling list
+  else if (screen == SCR_CHATS || screen == SCR_NODES || screen == SCR_CONTACTS || screen == SCR_REPEATER || screen == SCR_PINGTARGET || pageScroll()) scroll[screen] -= dy;   // lists and scrolling pages
 }
 
 // Remember where you've been: arriving somewhere already in the history steps back to it; otherwise the
@@ -3424,6 +3479,7 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
       memcpy(a.key, infoKey, 6);
       if (arg == 0) a.type = ty == 2 ? ACT_REP_OPEN : ACT_NODE;            // add (repeaters open their login, people their chat)
       else if (arg == 1) a.type = ACT_REP_OPEN;
+      else if (arg == 5) { a.type = ACT_REP_OPEN; a.ch = 1; }   // room admin: always asks for the admin password
       else if (arg == 2) { openConv(true, -1, infoKey); a.type = ACT_ROOM_OPEN; memcpy(a.key, thKey, 6); }
       else if (arg == 3) openConv(true, -1, infoKey);
       else if (arg == 4) {
@@ -3512,6 +3568,7 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
       break;
     case H_THEME: a.type = ACT_THEME; a.ch = arg; break;
     case H_SAVER: s.saverKind = arg; a.type = ACT_SAVE_SETTINGS; break;
+    case H_KBLIGHT: s.kbLight = arg; a.type = ACT_SAVE_SETTINGS; break;
     case H_SL_BRIGHT: { int i = slideIdx((s.bright - 20) / 5, 17); s.bright = 20 + i * 5; a.type = ACT_BRIGHTNESS; break; }
     case H_SL_SAVERT: s.saverIdx = slideIdx(s.saverIdx, MM_N_SAVER); a.type = ACT_SAVE_SETTINGS; break;
     case H_SL_OFF: { int i = 0; for (int k = 0; k < MM_N_OFF; k++) if (MM_OFF_S[k] == s.sleepS) i = k; if (!s.sleepS) i = MM_N_OFF - 1;
@@ -3580,7 +3637,7 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
     case H_NAME: openKeyboard(KB_NAME, m.nodeName); break;
     case H_REGION: suPreset = arg; if (arg == 1) screen = SCR_RADIOCUSTOM; break;
     case H_HASH: suHash = arg; break;
-    case H_SETTAB: setupTab = arg; keyLoadAsk = 0; break;
+    case H_SETTAB: if (setupTab != arg) scroll[SCR_SETUP] = 0; setupTab = arg; keyLoadAsk = 0; break;
     case H_FINDROUTE: a.type = ACT_FIND_ROUTE; memcpy(a.key, infoKey, 6); break;
     case H_SHARENEAR: a.type = ACT_SHARE_NEAR; memcpy(a.key, infoKey, 6); break;
     case H_AUTOADD: a.type = ACT_SET_AUTOADD; a.ch = m.autoAdd ^ (1 << arg); break;

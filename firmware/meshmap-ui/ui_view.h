@@ -20,6 +20,7 @@ struct MMSettings {
   uint8_t saverIdx = 1;      // screensaver after (MM_SAVER_S)
   uint8_t ballMode = 0;      // T-Deck trackball: 0 original (up/down in order), 1 directional (nearest in that direction)
   bool suggest = true;       // show hashtag channels heard nearby
+  uint8_t kbLight = 2;       // T-Deck keyboard light: 0 on, 1 off, 2 only while typing
 };
 static const uint16_t MM_SAVER_S[] = {30, 60, 120, 300, 600};     // screensaver after, seconds
 #define MM_N_SAVER 5
@@ -53,7 +54,7 @@ struct MMTiles {
 // things you can press (recorded while drawing; taps and the trackball both use them)
 enum MMHit : uint8_t { H_NONE = 0, H_NAV, H_BACK, H_SEG, H_ROW, H_ADD, H_NEWCHAT, H_SEARCH, H_COMPOSE, H_SEND,
   H_PASS, H_LOGIN, H_GUEST, H_PIN, H_REFRESH, H_FIND, H_CMD, H_CMDLINE, H_CMDSEND,
-  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_MAPBIG, H_PING, H_AUTO, H_DELPING, H_CARD,
+  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_MAPBIG, H_KBLIGHT, H_PING, H_AUTO, H_DELPING, H_CARD,
   H_TOOL, H_THEME, H_SL_SPREAD, H_SL_JOIN, H_SL_KEEP, H_SL_SPOT, H_SL_POWER, H_STEP, H_APPLY, H_APPLYCUSTOM,
   H_NAME, H_REGION, H_HASH,
   H_SAVER, H_SL_BRIGHT, H_SL_SAVERT, H_SL_OFF, H_PREVIEW, H_TARGET, H_TARGETROW, H_FOUNDADD, H_RLOGIN, H_RGUEST, H_RPASS, H_SUGGEST, H_BALLMODE, H_TOUCHCAL, H_CLOCK, H_CLKSTEP, H_CLKSET, H_CLEARPINGS, H_CLEARGO, H_CANCEL,
@@ -121,6 +122,8 @@ private:
   struct Tgt { int16_t x, y, w, h; bool seg, focusable; uint8_t id; int16_t arg; };   // seg: a tab across the top of a screen
   Tgt tgts[MM_MAX_TGT]; int nTgt = 0, focus = -1; MMScreen focusScr = SCR_HOME;
   uint8_t focusId = 0; int16_t focusArg = 0; int focusY = 0;
+  bool pageOn = false; int pageBot = 0, lastScr = -1;   // scrolling pages: is this one, how far down it drew, last screen drawn
+  bool pageScroll() const;
   int listY0 = -1, listY1 = -1;   // the scrolling list on this screen (from listBegin), -1 none   // the highlighted button by what it is, so a scroll can't move it to another
   void tgt(int x, int y, int w, int h, bool seg = false);
   void hit(uint8_t id, int16_t arg, int x, int y, int w, int h, bool focusable = true, bool seg = false);

@@ -181,6 +181,7 @@ static void loadSettings2() {
     g_settings.saverKind = s2.saverKind <= 6 ? s2.saverKind : 0; g_settings.saverIdx = s2.saverIdx < MM_N_SAVER ? s2.saverIdx : 1;
     memcpy(g_model.target, s2.target, 6);
     g_settings.ballMode = s2.r2[0] == 1 ? 1 : 0; g_settings.suggest = s2.r2[1] != 1;
+    if (s2.r2[4] >= 1 && s2.r2[4] <= 3) g_settings.kbLight = s2.r2[4] - 1;   // 0 = never set: "when typing"
     g_addDefaulted = s2.r2[2] == 0xA1;
     if (s2.r2[3] & 0x80) { g_model.alertOn = !(s2.r2[3] & 0x40); int v = s2.r2[3] & 15; g_model.alertVol = v >= 1 && v <= 10 ? v : 6; }
   }
@@ -192,6 +193,7 @@ static void saveSettings2() {
   s2.saverKind = g_settings.saverKind; s2.saverIdx = g_settings.saverIdx; memcpy(s2.target, g_model.target, 6);
   s2.r2[0] = g_settings.ballMode; s2.r2[1] = g_settings.suggest ? 0 : 1; s2.r2[2] = g_addDefaulted ? 0xA1 : 0;
   s2.r2[3] = 0x80 | (g_model.alertOn ? 0 : 0x40) | (g_model.alertVol & 15);
+  s2.r2[4] = g_settings.kbLight + 1;
   File f = SPIFFS.open(SETTINGS2_FILE, "w");
   if (f) { f.write((const uint8_t*)&s2, sizeof(s2)); f.close(); }
 }
@@ -1731,12 +1733,13 @@ void UITask::doAction(const MMAction& a) {
       }
       if (!c) { _view->toast("Wait for its next advert"); break; }
       MMRep& r = g_model.rep;
-      if (memcmp(r.key, a.key, 6)) {   // a different repeater: fresh session
+      const bool askPass = a.ch == 1;   // room admin: the saved password is the room's guest one, so ask
+      if (memcmp(r.key, a.key, 6) || (askPass && !r.admin)) {   // a different repeater (or a guest session): fresh session
         memset(&r, 0, sizeof(r)); memcpy(r.key, a.key, 6);
         cleanText(r.name, sizeof(r.name), c->name);
       }
       _view->screen = SCR_REPEATER;
-      if ((r.state == 0 || r.state == 3) && !_repKind) {
+      if ((r.state == 0 || r.state == 3) && !_repKind && !askPass) {
         const char* sp = savedPass(r.key);
         if (sp) {
           snprintf(_repPass, sizeof(_repPass), "%s", sp);
@@ -1934,7 +1937,7 @@ void UITask::handleTouch() {
       if (!_wakeTouch && scr == SCR_KEYBOARD) queue(EV_TAP, x, y);   // keys act on press
     } else {
       _lastInput = millis();
-      if (!_dragging && (abs(y - _sy) > 10 || (scr == SCR_MAP && abs(x - _sx) > 10)) && scr != SCR_KEYBOARD && scr != SCR_CAL && scr != SCR_SETUP && scr != SCR_TOOLS) _dragging = true;
+      if (!_dragging && (abs(y - _sy) > 10 || (scr == SCR_MAP && abs(x - _sx) > 10)) && scr != SCR_KEYBOARD && scr != SCR_CAL) _dragging = true;
       if (_dragging) { if (x != _lastX || y != _lastY) queue(EV_DRAG, x - _lastX, y - _lastY); _lastX = x; _lastY = y; }
     }
     if (_rawN < 64) { _rawSumX += rx; _rawSumY += ry; _rawN++; }
@@ -2034,6 +2037,12 @@ void UITask::loop() {
     stageUI("keys");
     char c = _keys.ok ? _keys.key() : 0;
     int bx, by; bool bc; _keys.ball(bx, by, bc);
+    {   // keyboard light: on / off / on for 10 s after each key press (always off with the screen)
+      static uint32_t litUntil = 0; static int8_t lit = -1;
+      if (c) litUntil = now + 10000;
+      bool want = _screenOn && (g_settings.kbLight == 0 || (g_settings.kbLight == 2 && (int32_t)(litUntil - now) > 0));
+      if (want != (lit == 1)) { _keys.light(want ? 200 : 0); lit = want ? 1 : 0; }
+    }
     if (c || bx || by) {
       bool wasOn = _screenOn && !(_view && _view->saver);   // the key that ends the screensaver isn't typed either
       wake(); _lastInput = now;

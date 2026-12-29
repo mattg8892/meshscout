@@ -6,6 +6,11 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**T-Deck v1.10 · V4 v1.10**
+- **Every page scrolls** (drag, or the trackball), so nothing is ever cut off the bottom. A thin bar on the right shows there's more.
+- **Room servers: Admin log in** on the room's page. Log in with the admin password, then use Console (e.g. `advert`).
+- **T-Deck keyboard light** (Display page, scroll down): On, Off, or When typing (on with a key press, off after 10 s). Alt+B still toggles it by hand.
+
 **T-Deck v1.9 · V4 v1.9**
 - Fix: the repeater **Neighbors** list (and the ping target list) now scrolls when you drag it.
 

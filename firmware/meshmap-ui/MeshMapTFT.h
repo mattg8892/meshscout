@@ -86,6 +86,7 @@ public:
   void beginBall();
   void poll();                    // call often: counts trackball movement
   char key();                     // 0 if nothing pressed
+  void light(uint8_t level);      // keyboard backlight, 0 = off
   void ball(int& dx, int& dy, bool& click);   // movement since the last call
 };
 #else
