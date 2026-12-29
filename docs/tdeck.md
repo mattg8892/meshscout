@@ -66,6 +66,8 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 - **People · Repeaters · Rooms:** contacts saved on your radio. Repeaters and rooms you've heard nearby show here too.
 - **Heard:** nodes your radio heard but you haven't added. Tap **+Add**.
 - **🔍 Search** (bottom left), or just start typing on the keyboard.
+- **Opening a room** logs in by itself if you've logged in there before (it remembers the password). The line above the password box says what it's doing. To use a different password, just type it and press Enter.
+- **Room login won't go through?** Check the top bar first: if it says **clock?**, set the clock. Rooms and repeaters ignore logins from a radio whose clock is wrong.
 - **Room servers:** their page has **Admin log in**. Use the admin password, then the Console tab (for example `advert` to send an advert from the room).
 - **Tap anyone** to open their page: location and distance, last heard, ID, **Route** (with **Find** and **Reset**), **Share nearby** (sends them to radios in range), and buttons:
   - People: **Map · Message · Send loc · Delete**

@@ -88,7 +88,8 @@ class UITask : public AbstractUITask {
   bool repSend(uint8_t kind);
   void repTimeout();
   // room login (separate from the repeater session)
-  bool _roomPending = false, _roomRetried = false; uint32_t _roomMatch = 0, _roomUntil = 0; char _roomPass[32];
+  bool _roomPending = false, _roomRetried = false; uint32_t _roomMatch = 0, _roomUntil = 0; char _roomTried[40] = "";
+  char _roomPass[32];
   // DM retries, the way the MeshCore app does it: up to 3 retries after the first try, the last one
   // forgets the saved route and floods (which also learns the new route); a short random wait before each retry
   struct DmRetry { bool on; uint8_t key[6]; uint32_t ts, ack, due; uint8_t attempt; bool waiting; char text[164]; };

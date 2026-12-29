@@ -922,7 +922,14 @@ void UITask::roomLogin(const uint8_t* key, const char* pass, bool autoLogin) {
   _roomPending = true; _repAuto = autoLogin;
   _roomUntil = millis() + (est ? est : 8000) + 12000;
   m.roomState = 1;
-  snprintf(m.roomMsg, sizeof(m.roomMsg), "Logging in (%s)...", res == MSG_SEND_SENT_FLOOD ? "flood" : "direct");
+  if (res == MSG_SEND_SENT_FLOOD) { snprintf(m.roomMsg, sizeof(m.roomMsg), "Logging in through the whole mesh..."); strcpy(_roomTried, _roomTried[0] ? "route + whole mesh" : "whole mesh"); }
+  else {   // a saved route: say which repeater it starts with
+    int hops = c->out_path_len & 63; char nm[24] = "";
+    if (hops) { uint8_t k1[1] = {c->out_path[0]}; if (!nameFor(k1, 1, nm, sizeof(nm))) snprintf(nm, sizeof(nm), "%02X", c->out_path[0]); }
+    if (hops) snprintf(m.roomMsg, sizeof(m.roomMsg), "Logging in via %s%s...", nm, hops > 1 ? " +more" : "");
+    else snprintf(m.roomMsg, sizeof(m.roomMsg), "Logging in (straight to it)...");
+    strcpy(_roomTried, "saved route");
+  }
   _dirty = true;
 }
 
@@ -1759,11 +1766,12 @@ void UITask::doAction(const MMAction& a) {
       if (_view->roomLoggedIn(a.key) || _roomPending) break;
       const char* sp = savedPass(a.key);
       memcpy(g_model.roomKey, a.key, 6); g_model.roomMsg[0] = 0; g_model.roomState = 0;
-      if (sp) { _roomRetried = false; roomLogin(a.key, sp, true); }
+      if (sp) { _roomRetried = false; _roomTried[0] = 0; roomLogin(a.key, sp, true); }
       break;
     }
-    case ACT_ROOM_LOGIN:
-      if (!_roomPending) { _roomRetried = false; } if (!_roomPending) roomLogin(a.key, a.text ? a.text : "", false);
+    case ACT_ROOM_LOGIN:   // the password you typed wins over an automatic login still waiting
+      _roomPending = false; _roomRetried = false; _roomTried[0] = 0;
+      roomLogin(a.key, a.text ? a.text : "", false);
       break;
     case ACT_SAVE_SETTINGS:
       saveSettings();
@@ -1865,7 +1873,7 @@ void UITask::doAction(const MMAction& a) {
         if (!_view->roomLoggedIn(a.key) && !_roomPending) {
           memcpy(g_model.roomKey, a.key, 6); g_model.roomMsg[0] = 0; g_model.roomState = 0;
           const char* sp = savedPass(a.key);
-          if (sp) { _roomRetried = false; roomLogin(a.key, sp, true); }
+          if (sp) { _roomRetried = false; _roomTried[0] = 0; roomLogin(a.key, sp, true); }
         }
       }
       break;
@@ -2189,7 +2197,7 @@ void UITask::loop() {
       char pw[32]; snprintf(pw, sizeof(pw), "%s", _roomPass);
       roomLogin(g_model.roomKey, pw, _repAuto);
       if (_roomPending) snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer direct, trying through the mesh...");
-    } else snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer: wrong password, or out of range");
+    } else snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer (tried %s). Wrong password or out of range", _roomTried);
     _dirty = true;
   }
   if (_neighAt && (int32_t)(now - _neighAt) >= 0 && !_repKind) { _neighAt = 0; repSend(3); }

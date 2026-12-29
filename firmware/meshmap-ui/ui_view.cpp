@@ -949,7 +949,8 @@ void MMView::drawThread() {
   if (room && !roomIn) {   // log in to the room: password (or Guest), then its posts arrive
     bool mine = !memcmp(m.roomKey, thKey, 6);
     const char* note = mine && m.roomMsg[0] ? m.roomMsg : "Room server: log in to read and post";
-    txt(8, iy - 10, note, F11, mine && m.roomState == 3 ? RED : DIM, 0, W - 16);
+    { char ln[2][64]; int nl = wrap(note, W - 16, F11, ln, 2);   // up to 2 lines, above the password box
+      for (int k = 0; k < nl; k++) txt(8, iy - 10 - (nl - 1 - k) * 13, ln[k], F11, mine && m.roomState == 3 ? RED : DIM, 0, W - 16); }
     int bw = 54, iw = W - 10 - 2 * bw - 8;
     char dots[24]; int l = hwNav ? (int)strlen(roomPass) : kbLen; if (l > 20) l = 20; memset(dots, '*', l); dots[l] = 0;
     input(H_RPASS, 5, iy, iw, 28, dots, hwNav ? "Type the password" : "Password", nullptr, false, hwNav);
@@ -3269,7 +3270,7 @@ MMAction MMView::key(char c) {
     MMRep& r = m.rep;
     if (screen == SCR_THREAD && thDM && isRoomKey(thKey) && !roomLoggedIn(thKey)) {
       int l = strlen(roomPass);
-      if (c == '\r' || c == '\n') { if (m.roomState == 1) return a; a.type = ACT_ROOM_LOGIN; memcpy(a.key, thKey, 6); strcpy(sendBuf, roomPass); a.text = sendBuf; roomPass[0] = 0; return a; }
+      if (c == '\r' || c == '\n') { a.type = ACT_ROOM_LOGIN; memcpy(a.key, thKey, 6); strcpy(sendBuf, roomPass); a.text = sendBuf; roomPass[0] = 0; return a; }
       if (c == '\b') { if (l) roomPass[l - 1] = 0; else nextTab(); return a; }
       if (c == 27) { if (l) roomPass[0] = 0; else nextTab(); return a; }
       if (printable && l < (int)sizeof(roomPass) - 1) { roomPass[l] = c; roomPass[l + 1] = 0; }

@@ -6,6 +6,10 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-29
 
+**T-Deck v1.20 · V4 v1.20**
+- Room login: opening a room logs in by itself with the saved password (the one from your last good login). If you type a password while that's still trying, yours now replaces it. Before, what you typed was ignored until the automatic try gave up.
+- Room login status says what it's doing: "Logging in via Racine Tower...", "Logging in through the whole mesh...", and when it gives up, which routes it tried.
+
 **T-Deck v1.19 · V4 v1.19**
 - Fixed: names with emoji showed as "?" (and a message that was only emoji showed as "?"). The screen can't draw emoji, so they're now left out: "🔥 Dave" shows as "Dave". A name or message made only of emoji shows as "(emoji)". Accented letters show as their plain letter (José → Jose).
 

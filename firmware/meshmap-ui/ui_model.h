@@ -187,7 +187,7 @@ struct MMModel {
     if (moved) { w.trail[w.trailHead][0] = la; w.trail[w.trailHead][1] = lo; w.trailHead = (w.trailHead + 1) % MM_TRAIL; if (w.nTrail < MM_TRAIL) w.nTrail++; }
     w.lat = la; w.lon = lo; w.ms = nowMs ? nowMs : 1; w.src = src; w.noAnswer = w.noShare = false;
   }
-  uint8_t roomKey[6] = {0}; uint8_t roomState = 0; char roomMsg[56] = "";   // state: 0 idle, 1 logging in, 3 failed        // SD card map status (T-Deck), shown on the map when there's no street map
+  uint8_t roomKey[6] = {0}; uint8_t roomState = 0; char roomMsg[80] = "";   // state: 0 idle, 1 logging in, 3 failed        // SD card map status (T-Deck), shown on the map when there's no street map
 
   MMPing& ping(int i) { return pings[(pingHead - 1 - i + MM_MAX_PINGS) % MM_MAX_PINGS]; }
   void addPing(const MMPing& p) {
