@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-29
 
+**T-Deck v1.19 · V4 v1.19**
+- Fixed: names with emoji showed as "?" (and a message that was only emoji showed as "?"). The screen can't draw emoji, so they're now left out: "🔥 Dave" shows as "Dave". A name or message made only of emoji shows as "(emoji)". Accented letters show as their plain letter (José → Jose).
+
 **T-Deck v1.18 · V4 v1.18**
 - The time now shows in the top bar, next to the app pill and battery. It updates every minute. If the clock isn't set yet you'll see the orange "clock?" pill there instead (tap it to set the clock).
 

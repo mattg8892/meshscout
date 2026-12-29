@@ -140,15 +140,29 @@ static SavedSettings g_saved = {SETTINGS_MAGIC, 1, 80, 60, -1.0f, 319.0f, -1.0f,
 static bool g_haveCal = false;
 
 // Copy text, dropping anything the fonts can't draw (emoji, accents) to '?'
+// Text from the radio is UTF-8. The screen fonts are plain ASCII: accented letters become their plain
+// letter (é -> e), emoji and other symbols are dropped (they used to show as "?"). Spaces left behind
+// are tidied up, and something made only of emoji shows as "(emoji)".
 static void cleanText(char* dst, int cap, const char* src, int len = -1) {
-  int j = 0;
+  static const char L1[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo/ouuuuyty";   // U+00C0..U+00FF
+  int j = 0; bool any = false;
   for (int i = 0; src[i] && (len < 0 || i < len) && j < cap - 1; i++) {
     unsigned char c = (unsigned char)src[i];
-    if (c >= 32 && c < 127) dst[j++] = c;
-    else if (c == '\n' || c == '\t') dst[j++] = ' ';
-    else if (c >= 0xC0) dst[j++] = '?';     // start of a UTF-8 character; skip the rest
+    char o = 0;
+    if (c >= 32 && c < 127) o = c;
+    else if (c == '\n' || c == '\t') o = ' ';
+    else if (c == 0xC3 && src[i + 1] && (len < 0 || i + 1 < len)) {   // Latin-1 letters
+      unsigned char d = (unsigned char)src[i + 1];
+      if (d >= 0x80 && d <= 0xBF) { o = L1[d - 0x80]; i++; }
+    }
+    if (c >= 0x80) any = true;
+    if (!o) continue;                                  // emoji, symbols, the rest of a UTF-8 character
+    if (o == ' ' && (j == 0 || dst[j - 1] == ' ')) continue;   // no leading or doubled spaces
+    dst[j++] = o;
   }
+  while (j > 0 && dst[j - 1] == ' ') j--;
   dst[j] = 0;
+  if (!j && any && cap > 8) strcpy(dst, "(emoji)");
 }
 
 static void loadSettings2();
