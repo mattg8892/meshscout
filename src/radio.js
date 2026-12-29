@@ -781,10 +781,18 @@ export class Radio extends EventTarget {
     }
     return null;
   }
-  async sendDm(contactId, text, onAck) {
+  // attempt (0-3) and ts: a retry of the same message, the way the MeshCore app sends them
+  async sendDm(contactId, text, onAck, attempt = 0, ts = null) {
     const c = this.contacts.get(contactId);
     if (!c) throw new Error('Unknown contact');
-    const res = await this.locked(() => withTimeout(this.conn.sendTextMessage(c.pubKey, text), 8000, 'Sending'));
+    const conn = this.conn;
+    const sendOnce = () => new Promise((resolve, reject) => {
+      const onSent = r => { conn.off(Constants.ResponseCodes.Sent, onSent); conn.off(Constants.ResponseCodes.Err, onErr); resolve(r); };
+      const onErr = () => { conn.off(Constants.ResponseCodes.Sent, onSent); conn.off(Constants.ResponseCodes.Err, onErr); reject(new Error('Send failed')); };
+      conn.once(Constants.ResponseCodes.Sent, onSent); conn.once(Constants.ResponseCodes.Err, onErr);
+      conn.sendCommandSendTxtMsg(Constants.TxtTypes.Plain, attempt & 3, ts || Math.floor(Date.now() / 1000), c.pubKey, text).catch(onErr);
+    });
+    const res = await this.locked(() => withTimeout(sendOnce(), 8000, 'Sending'));
     if (res && res.expectedAckCrc != null) {
       this.acks.set(res.expectedAckCrc, rt => onAck && onAck(rt));
       const wait = Math.max(15000, (res.estTimeout || 0) * 2);

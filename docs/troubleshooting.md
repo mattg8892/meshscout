@@ -39,7 +39,7 @@ New contacts are added by hand by default. Check **Tools → Settings → Radio 
 
 **I can't pair my phone / it asks for a PIN** → The PIN is on the T-Deck's **Tools** screen ("Phone PIN"). It changes each time the T-Deck restarts, unless you set a fixed one in **Settings → Phone**.
 
-**Messages to someone stopped going through** → Open their contact page → Route → **Reset** (the next message floods and finds a fresh route), or **Find**.
+**Messages to someone stopped going through** → Messages already retry 3 times, and the last try floods the whole mesh and learns a new route. If it still says no reply, they're probably out of range. You can also force it: their contact page → Route → **Reset**.
 
 **I'm about to do a FULL install and don't want to lose my identity** → **Settings → Backup → Save key to SD card** first. After the install: **Restore key from SD card**.
 

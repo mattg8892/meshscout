@@ -6,6 +6,10 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-29
 
+**T-Deck v1.15 · V4 v1.15 · App v1.9**
+- **Messages retry the way the MeshCore app does:** if a DM or room post isn't confirmed, it's sent again up to 3 times (a short random wait between), and the last retry forgets the saved route and floods it through the whole mesh, which also learns the new route. You shouldn't need Route → Reset when you move around anymore.
+- Room login: if there's no answer on the saved route, it forgets it and tries once through the mesh.
+
 **T-Deck v1.14 · V4 v1.14**
 - Map starts at about **1 mile** across; the closest view is about **½ mile** (zoom 13). A full map pack's zoom 14 is skipped: it was slow and not needed on this screen.
 - **Tap a repeater or room** on the map to open its contact page.

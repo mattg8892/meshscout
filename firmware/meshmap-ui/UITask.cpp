@@ -1299,6 +1299,7 @@ void UITask::noteDmAck(uint32_t ack) {
   m.ts = ack; m.hops = ack ? 0 : 2; m.snr4 = 0;
 }
 void UITask::onACKRecv(uint32_t ack_crc) {
+  for (auto& d : _retry) if (d.on && d.ack == ack_crc) d.on = false;   // delivered: no more retries
   for (int i = 0; i < g_model.nMsgs && i < 40; i++) {
     MMMsg& m = g_model.msg(i);
     if (m.out && m.ch < 0 && m.hops == 0 && m.ts == ack_crc) {
@@ -1307,6 +1308,31 @@ void UITask::onACKRecv(uint32_t ack_crc) {
       _msgsDirtyAt = millis() | 1; _dirty = true;   // save, without touching the newest message's ts (it may be another DM's ACK)
       break;
     }
+  }
+}
+
+void UITask::retryTick(uint32_t now) {
+  for (auto& d : _retry) {
+    if (!d.on || (int32_t)(now - d.due) < 0) continue;
+    if (d.waiting) {                                                  // no ACK in time
+      if (d.attempt >= 3) {                                           // that was the last retry: it failed
+        d.on = false;
+        for (int i = 0; i < g_model.nMsgs && i < 40; i++) { MMMsg& m = g_model.msg(i); if (m.out && m.ch < 0 && m.hops == 0 && m.ts == d.ack) { m.hops = 2; break; } }
+        _msgsDirtyAt = millis() | 1; _dirty = true;
+        continue;
+      }
+      d.waiting = false; d.due = now + 500 + (esp_random() % 2000);   // random wait before the retry
+      continue;
+    }
+    ContactInfo* c = the_mesh->lookupContactByPubKey(d.key, 6);
+    if (!c) { d.on = false; continue; }
+    d.attempt++;
+    if (d.attempt == 3 && c->out_path_len != OUT_PATH_UNKNOWN) the_mesh->resetPathTo(*c);   // last retry: forget the route, flood it
+    uint32_t ack = 0, timeout = 0;
+    if (the_mesh->sendMessage(*c, d.ts, d.attempt, d.text, ack, timeout) == MSG_SEND_FAILED) { d.on = false; continue; }
+    for (int i = 0; i < g_model.nMsgs && i < 40; i++) { MMMsg& m = g_model.msg(i); if (m.out && m.ch < 0 && m.hops == 0 && m.ts == d.ack) { m.ts = ack; break; } }   // the retry has its own ACK
+    d.ack = ack; d.waiting = true; d.due = now + (timeout ? timeout : 10000) + 1500;
+    _msgsDirtyAt = millis() | 1;
   }
 }
 
@@ -1472,7 +1498,14 @@ void UITask::doAction(const MMAction& a) {
       uint32_t ts = the_mesh->getRTCClock()->getCurrentTimeUnique(), ack = 0, timeout = 0;
       int r = the_mesh->sendMessage(*c, ts, 0, a.text, ack, timeout);
       if (r == MSG_SEND_FAILED) _view->toast("Send failed");
-      else { onPhoneSent(-1, a.key, a.text, strlen(a.text)); noteDmAck(ack); _view->toast(r == MSG_SEND_SENT_FLOOD ? "Sent (flood)" : "Sent"); }
+      else {
+        onPhoneSent(-1, a.key, a.text, strlen(a.text)); noteDmAck(ack); _view->toast(r == MSG_SEND_SENT_FLOOD ? "Sent (flood)" : "Sent");
+        DmRetry* d = &_retry[0];                                        // keep it, in case it needs a retry
+        for (auto& x : _retry) { if (!x.on) { d = &x; break; } if (x.due < d->due) d = &x; }
+        d->on = true; memcpy(d->key, a.key, 6); d->ts = ts; d->ack = ack; d->attempt = 0; d->waiting = true;
+        d->due = millis() + (timeout ? timeout : 10000) + 1500;
+        snprintf(d->text, sizeof(d->text), "%s", a.text);
+      }
       break;
     }
     case ACT_SEND_LOC: {
@@ -1711,11 +1744,11 @@ void UITask::doAction(const MMAction& a) {
       if (_view->roomLoggedIn(a.key) || _roomPending) break;
       const char* sp = savedPass(a.key);
       memcpy(g_model.roomKey, a.key, 6); g_model.roomMsg[0] = 0; g_model.roomState = 0;
-      if (sp) roomLogin(a.key, sp, true);
+      if (sp) { _roomRetried = false; roomLogin(a.key, sp, true); }
       break;
     }
     case ACT_ROOM_LOGIN:
-      if (!_roomPending) roomLogin(a.key, a.text ? a.text : "", false);
+      if (!_roomPending) { _roomRetried = false; } if (!_roomPending) roomLogin(a.key, a.text ? a.text : "", false);
       break;
     case ACT_SAVE_SETTINGS:
       saveSettings();
@@ -1817,7 +1850,7 @@ void UITask::doAction(const MMAction& a) {
         if (!_view->roomLoggedIn(a.key) && !_roomPending) {
           memcpy(g_model.roomKey, a.key, 6); g_model.roomMsg[0] = 0; g_model.roomState = 0;
           const char* sp = savedPass(a.key);
-          if (sp) roomLogin(a.key, sp, true);
+          if (sp) { _roomRetried = false; roomLogin(a.key, sp, true); }
         }
       }
       break;
@@ -2118,12 +2151,14 @@ void UITask::loop() {
     _nextAckCheck = now + 2000;
     for (int i = 0; i < g_model.nMsgs && i < 40; i++) {
       MMMsg& m = g_model.msg(i);
-      if (m.out && m.ch < 0 && m.hops == 0 && m.ts && now - m.ms > 45000) { m.hops = 2; _msgsDirtyAt = millis() | 1; _dirty = true; }
+      bool retrying = false; for (auto& d : _retry) if (d.on && d.ack == m.ts) retrying = true;
+      if (m.out && m.ch < 0 && m.hops == 0 && m.ts && !retrying && now - m.ms > 90000) { m.hops = 2; _msgsDirtyAt = millis() | 1; _dirty = true; }
     }
   }
   stageUI("discover");
   // discover request goes out a moment after the channel ping, once its repeats are back
   if (_repKind && (int32_t)(now - _repUntil) >= 0) repTimeout();
+  retryTick(now);
   locTick(now);
   if (!g_addDefaulted && the_mesh && _node_prefs) {   // don't save everyone who adverts: only contacts you add (the phone app can switch it back)
     g_addDefaulted = 1;
@@ -2134,8 +2169,12 @@ void UITask::loop() {
   if (_roomPending && (int32_t)(now - _roomUntil) >= 0) {
     _roomPending = false; g_model.roomState = 3;
     ContactInfo* c = the_mesh->lookupContactByPubKey(g_model.roomKey, 6);
-    if (c && c->out_path_len != OUT_PATH_UNKNOWN) the_mesh->resetPathTo(*c);   // stale route: next try goes through the mesh
-    snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer: out of range, or try again");
+    if (c && c->out_path_len != OUT_PATH_UNKNOWN && !_roomRetried) {   // stale route: forget it and try once through the mesh
+      the_mesh->resetPathTo(*c); _roomRetried = true;
+      char pw[32]; snprintf(pw, sizeof(pw), "%s", _roomPass);
+      roomLogin(g_model.roomKey, pw, _repAuto);
+      if (_roomPending) snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer direct, trying through the mesh...");
+    } else snprintf(g_model.roomMsg, sizeof(g_model.roomMsg), "No answer: wrong password, or out of range");
     _dirty = true;
   }
   if (_neighAt && (int32_t)(now - _neighAt) >= 0 && !_repKind) { _neighAt = 0; repSend(3); }

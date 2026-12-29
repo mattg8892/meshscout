@@ -1372,8 +1372,8 @@ $('#composer').addEventListener('submit', async e => {
 S.viaPrefs = {}; S.viaFail = {};
 db.getMeta('viaPrefs', {}).then(v => { S.viaPrefs = v || {}; }).catch(() => {});
 const viaFor = id => S.viaPrefs[id] || S.settings.dmVia || null;
-const ackOnce = (id, text) => new Promise((resolve, reject) => {
-  radio.sendDm(id, text, rt => resolve(rt)).catch(reject);
+const ackOnce = (id, text, attempt = 0, ts = null) => new Promise((resolve, reject) => {
+  radio.sendDm(id, text, rt => resolve(rt), attempt, ts).catch(reject);
 });
 async function sendDmSmart(m, id, text) {
   if (radio.isMt || !radio.setPathVia || !radio.contacts) {   // Meshtastic: one plain send
@@ -1382,29 +1382,26 @@ async function sendDmSmart(m, id, text) {
     db.put('messages', m); if (S.conv === m.conv) renderThread(); renderDashMsgs();
     return;
   }
+  // Same as the MeshCore app: the first try plus up to 3 retries on the saved route (or a flood when
+  // there's none), a short random wait before each retry, and the last retry forgets the route and
+  // floods, which reaches them anywhere on the mesh and teaches the radio the new route.
   const via = viaFor(id);
   const pathNow = () => { const c = radio.contacts.get(id); return c ? c.path : null; };
   const isVia = p => Array.isArray(p) && p.length === 1 && via && p[0].toUpperCase() === via.slice(0, p[0].length).toUpperCase();
   const viaFresh = via && !(S.viaFail[id] && Date.now() - S.viaFail[id] < 30 * 60000);
-  const steps = [];
-  if (viaFresh && !isVia(pathNow())) steps.push('via');
-  steps.push('as-is');
-  if (viaFresh && !steps.includes('via')) steps.push('via');
-  steps.push('flood');
   const rep = via ? (repName(via) || via.slice(0, 6)) : '';
   const show = st => { m.status = 'sending'; m.note = st; db.put('messages', m); if (S.conv === m.conv) renderThread(); };
-  let tried = new Set(), first = true;
-  for (const step of steps) {
-    // skip steps that would repeat a route already tried
+  const ts = Math.floor(Date.now() / 1000);
+  for (let attempt = 0; attempt <= 3; attempt++) {
+    if (attempt === 0 && viaFresh && !isVia(pathNow())) await radio.setPathVia(id, [via]);   // your chosen repeater first
+    if (attempt === 3 && pathNow() !== null) await radio.resetPath(id);
     const p = pathNow();
-    const key = step === 'flood' ? 'flood' : step === 'via' ? 'via' : (p === null ? 'flood' : isVia(p) ? 'via' : 'learned');
-    if (tried.has(key)) continue;
-    if (step === 'via') await radio.setPathVia(id, [via]);
-    if (step === 'flood' && pathNow() !== null) await radio.resetPath(id);
-    if (!first) show(key === 'via' ? `No reply · retrying through ${rep}…` : key === 'flood' ? 'No reply · retrying as a flood (whole mesh)…' : 'Retrying…');
-    if (first) { m.status = 'sent'; db.put('messages', m); if (S.conv === m.conv) renderThread(); }
-    first = false; tried.add(key);
-    const rt = await ackOnce(id, text);
+    const key = p === null ? 'flood' : isVia(p) ? 'via' : 'learned';
+    if (attempt) {
+      await new Promise(r => setTimeout(r, 500 + Math.random() * 2000));
+      show(key === 'flood' ? `No reply · retry ${attempt} of 3 as a flood (whole mesh)…` : key === 'via' ? `No reply · retry ${attempt} of 3 through ${rep}…` : `No reply · retry ${attempt} of 3…`);
+    } else { m.status = 'sent'; db.put('messages', m); if (S.conv === m.conv) renderThread(); }
+    const rt = await ackOnce(id, text, attempt, ts);
     if (rt != null) {
       m.status = 'delivered'; m.rtt = rt; m.via = key; delete m.note;
       if (key === 'via') delete S.viaFail[id];
