@@ -6,6 +6,11 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-29
 
+**T-Deck v1.14 · V4 v1.14**
+- Map starts at about **1 mile** across; the closest view is about **½ mile** (zoom 13). A full map pack's zoom 14 is skipped: it was slow and not needed on this screen.
+- **Tap a repeater or room** on the map to open its contact page.
+- Light map: repeater and room names are dark with a white outline, so you can read them.
+
 **T-Deck v1.13**
 - Fix: the map's light / dark button now works with the normal (dark) map pack: the tiles turn light on the radio.
 

@@ -1465,7 +1465,10 @@ void MMView::drawMap() {
       for (int k = 0; k < nLab && !clash; k++) clash = lx < lab[k][2] && lx + lw > lab[k][0] && ly - lh / 2 < lab[k][3] && ly + lh / 2 > lab[k][1];
       if (clash) continue;
       if (nLab < 24) { lab[nLab][0] = lx; lab[nLab][1] = ly - lh / 2; lab[nLab][2] = lx + lw; lab[nLab][3] = ly + lh / 2; nLab++; }
-      textFit(lx, ly, 90, m.places[i].name, MMFrameBuffer::mix(c, TXT, 120), lf);
+      if (lt) {   // light map: dark name with a white outline, so it reads on pale streets
+        for (int o = 0; o < 4; o++) textFit(lx + (o == 0) - (o == 1), ly + (o == 2) - (o == 3), 90, m.places[i].name, RGB(255, 255, 255), lf);
+        textFit(lx, ly, 90, m.places[i].name, m.places[i].type == 3 ? RGB(150, 64, 0) : RGB(84, 36, 140), lf);
+      } else textFit(lx, ly, 90, m.places[i].name, MMFrameBuffer::mix(c, TXT, 120), lf);
     }
     // pings, oldest first so new ones sit on top
     for (int i = NP - 1; i >= 0; i--) {
@@ -2779,6 +2782,22 @@ bool MMView::pickPerson(int tx, int ty) {
   return true;
 }
 
+// a repeater or room pin: open its contact page
+bool MMView::pickPlace(int tx, int ty) {
+  const int cx = W / 2, cy = (MAP_TOP + MAP_BOT) / 2 + 6;
+  float coslat = __builtin_cosf(mapLat / 1e6f * 0.0174533f), best = 15 * 15;
+  int found = -1;
+  for (int i = 0; i < m.nPlaces; i++) {
+    const MMPlace& p = m.places[i];
+    float x = cx + (p.lon - mapLon) / 1e6f * 111320.0f * coslat / mapMpp, y = cy - (p.lat - mapLat) / 1e6f * 110540.0f / mapMpp;
+    float d = (x - tx) * (x - tx) + (y - ty) * (y - ty);
+    if (d < best) { best = d; found = i; }
+  }
+  if (found < 0) return false;
+  openInfo(m.places[found].key);
+  return true;
+}
+
 // ---------- map settings ----------
 void MMView::drawMapSet() {
   title("Map settings", 26);
@@ -3427,7 +3446,8 @@ MMAction MMView::tap(int x, int y) {
   }
   if (screen == SCR_MAP && y > MAP_TOP && y < MAP_BOT) {   // empty map: pick the nearest ping, or let go of the one picked
     personSel = false;
-    if (mapMpp > 0 && pickPerson(x, y)) pingSel = false;          // a person's pin first, then pings
+    if (mapMpp > 0 && pickPerson(x, y)) pingSel = false;          // a person's pin first, then repeaters / rooms, then pings
+    else if (mapMpp > 0 && pickPlace(x, y)) pingSel = false;
     else if (!(mapMpp > 0 && pickPing(x, y))) pingSel = false;
   }
   return a;

@@ -87,6 +87,7 @@ bool SDTiles::begin() {
     if (SD.exists(p)) { if (z < zMin) zMin = z; if (z > zMax) zMax = z; }
   }
   if (zMax < 0) return false;
+  if (zMax > MAX_Z) zMax = MAX_Z;   // a full pack's zoom 14 is ignored
   zReal = zMax; zMax += EXTRA_Z;    // two more steps in: the most detailed tiles, enlarged
   if (zMin < zMax - 11) zMin = zMax - 11;
   snprintf(status, sizeof(status), "SD map \"%s\" zoom %d-%d", style, zMin, zMax);    // keep the zoom list short enough to step through
@@ -112,6 +113,7 @@ void SDTiles::setLight(bool light) {
   for (int i = 0; i < MISS_SLOTS; i++) s_miss[i] = 0xFFFFFFFF;
   char p[48]; int lo = 99, hi = -1;
   for (int z = 0; z <= 19; z++) { snprintf(p, sizeof(p), "/maps/%s/%d", style, z); if (SD.exists(p)) { if (z < lo) lo = z; if (z > hi) hi = z; } }
+  if (hi > MAX_Z) hi = MAX_Z;
   if (hi >= 0) { zReal = hi; zMax = hi + EXTRA_Z; zMin = lo < zMax - 11 ? zMax - 11 : lo; }
 }
 

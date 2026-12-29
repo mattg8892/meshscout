@@ -77,6 +77,7 @@ public:
   bool pickPing(int x, int y);
   bool personSel = false; uint8_t personKey[6] = {0};   // tapped person pin on the map
   bool pickPerson(int x, int y);
+  bool pickPlace(int x, int y);
   int segRight = 0;             // segmented(): room left on the right (for a page's settings button)
   int setupTab = 0;             // Settings: 0 radio, 1 mesh, 2 phone, 3 sound, 4 backup
   char cSearch[24] = "";         // Contacts: search text

@@ -13,7 +13,8 @@ public:
   bool cardOk = false;
   bool recolor = false;               // light mode with only the dark pack: tiles are turned light as they load
   int zReal = -1;                     // most detailed zoom actually on the card (zMax adds 2 enlarged steps)
-  static const int EXTRA_Z = 2;
+  static const int EXTRA_Z = 0;       // no enlarged steps past the most detailed tiles
+  static const int MAX_Z = 13;        // closest view: zoom 13, about 1/2 mile across (zoom 14 is slow to read and not needed on this screen)
   char style[24] = "";
   char status[48] = "SD card not checked";
   int loaded = 0, failed = 0;         // stats for the Tools screen

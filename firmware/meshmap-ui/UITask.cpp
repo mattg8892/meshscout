@@ -333,7 +333,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
   bootStep("SD card..."); stageUI("sd begin");
   {
     static SDTiles s_tiles;
-    if (s_tiles.begin()) { if (_view) _view->tiles = &s_tiles; }
+    if (s_tiles.begin()) { if (_view) _view->tiles = &s_tiles; g_model.zoom = 1; }   // street map: start one step out (about 1 mile)
     g_model.sdOk = s_tiles.cardOk;   // Settings > Backup saves the key there
     if (s_tiles.cardOk) { int n = mmHistLoad(g_model); char hb[48]; snprintf(hb, sizeof(hb), "Ping log: %d pings on SD", n); bootStep(hb); }
     else snprintf(g_model.mapNote, sizeof(g_model.mapNote), "%s", !s_tiles.cardOk ? "SD not readable: built-in map" : "No /maps on SD: built-in map");

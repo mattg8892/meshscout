@@ -48,6 +48,8 @@ Your radio at a glance: battery, GPS, recent messages and a live traffic monitor
 - **Ping** sends one coverage ping. **Auto** pings by itself as you move, starting with a ping right away.
 - **All: N / Drive: N** (bottom): tap to switch between all your pings and **this drive only**. Turning on Auto starts a new drive.
 - **Side buttons:** zoom in/out, center on me, light/dark map, map settings.
+- **Tap a repeater or room pin** to open its contact page (Back returns to the map).
+- **Zoom:** starts at about 1 mile across; the closest view is about ½ mile.
 - **Big map** (button in the bottom-left corner): the map fills the whole screen. Ping and Auto float in the corner. Tap the button again, or press Back / Esc, to go back. The top bar, battery and counts are hidden while it's on.
 - **Your dot** turns into an **arrow** pointing the way you're going while you move. The T-Deck has no compass, so standing still it's a dot.
 - **Repeaters** with a location show as purple pins. They get smaller as you zoom out so they don't crowd the map, but never disappear.
