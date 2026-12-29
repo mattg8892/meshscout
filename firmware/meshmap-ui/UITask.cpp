@@ -182,6 +182,7 @@ static void loadSettings2() {
     memcpy(g_model.target, s2.target, 6);
     g_settings.ballMode = s2.r2[0] == 1 ? 1 : 0; g_settings.suggest = s2.r2[1] != 1;
     if (s2.r2[4] >= 1 && s2.r2[4] <= 3) g_settings.kbLight = s2.r2[4] - 1;   // 0 = never set: "when typing"
+    if (s2.r2[5] == 2) g_settings.osk = false;   // 0 = never set: on-screen keyboard on
     g_addDefaulted = s2.r2[2] == 0xA1;
     if (s2.r2[3] & 0x80) { g_model.alertOn = !(s2.r2[3] & 0x40); int v = s2.r2[3] & 15; g_model.alertVol = v >= 1 && v <= 10 ? v : 6; }
   }
@@ -194,6 +195,7 @@ static void saveSettings2() {
   s2.r2[0] = g_settings.ballMode; s2.r2[1] = g_settings.suggest ? 0 : 1; s2.r2[2] = g_addDefaulted ? 0xA1 : 0;
   s2.r2[3] = 0x80 | (g_model.alertOn ? 0 : 0x40) | (g_model.alertVol & 15);
   s2.r2[4] = g_settings.kbLight + 1;
+  s2.r2[5] = g_settings.osk ? 1 : 2;
   File f = SPIFFS.open(SETTINGS2_FILE, "w");
   if (f) { f.write((const uint8_t*)&s2, sizeof(s2)); f.close(); }
 }

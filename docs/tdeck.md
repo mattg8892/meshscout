@@ -100,11 +100,11 @@ Open the repeater → **Log in** with its admin password:
 | Tile | What it does |
 |---|---|
 | Advert here / Advert flood | Announce yourself nearby / across the mesh |
-| Display | Brightness, screensaver, keyboard light (scroll down) |
+| Display | Brightness and screensaver |
 | My contact | Your QR code |
 | Controls / Touch | Trackball style / calibrate the touch screen |
 | Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |
-| **Settings** | Five tabs: **Radio** (name, preset, power, path hash size) · **Contacts** (auto-add by type, location in your adverts) · **Chat** (message sound and volume, region / flood scope) · **Phone** (pairing PIN: new each restart, or fixed) · **Backup** (save / restore your key on the SD card) |
+| **Settings** | Five tabs: **Radio** (name, preset, power, path hash size) · **Contacts** (auto-add by type, location in your adverts) · **Chat** (message sound and volume, region / flood scope) · **Phone** (pairing PIN: new each restart, or fixed) · **Backup** (save / restore your key on the SD card) · **Keyboard** (on-screen keyboard on, or keyboard only; keyboard light: On / Off / When typing) |
 | Rotate | Pick which way up the screen is |
 | Theme | Default, Night, Neon, Kirby, Military, Survivalist, Teal, Desert |
 | **Phone PIN** | The Bluetooth PIN for pairing your phone, always shown |

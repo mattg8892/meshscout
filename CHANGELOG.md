@@ -6,6 +6,10 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**T-Deck v1.11** (V4 unchanged)
+- **Settings → Keyboard:** turn the **on-screen keyboard** off to type only on the real keyboard. Tapping a text box then opens a big typing view (Enter sends, Esc cancels).
+- The **keyboard light** moved here from Display.
+
 **App v1.8** (catching up with the radios)
 - **Big map:** ⛶ on the map hides the top bar and tabs so the map fills the screen. Tap it again or press Back to leave.
 - **Room servers: Admin log in** on the room's contact page (status, neighbors, settings, console).

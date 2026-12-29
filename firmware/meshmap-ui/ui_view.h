@@ -21,6 +21,7 @@ struct MMSettings {
   uint8_t ballMode = 0;      // T-Deck trackball: 0 original (up/down in order), 1 directional (nearest in that direction)
   bool suggest = true;       // show hashtag channels heard nearby
   uint8_t kbLight = 2;       // T-Deck keyboard light: 0 on, 1 off, 2 only while typing
+  bool osk = true;           // T-Deck: on-screen keyboard (off = type on the real keyboard only)
 };
 static const uint16_t MM_SAVER_S[] = {30, 60, 120, 300, 600};     // screensaver after, seconds
 #define MM_N_SAVER 5
@@ -54,7 +55,7 @@ struct MMTiles {
 // things you can press (recorded while drawing; taps and the trackball both use them)
 enum MMHit : uint8_t { H_NONE = 0, H_NAV, H_BACK, H_SEG, H_ROW, H_ADD, H_NEWCHAT, H_SEARCH, H_COMPOSE, H_SEND,
   H_PASS, H_LOGIN, H_GUEST, H_PIN, H_REFRESH, H_FIND, H_CMD, H_CMDLINE, H_CMDSEND,
-  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_MAPBIG, H_KBLIGHT, H_PING, H_AUTO, H_DELPING, H_CARD,
+  H_GPS, H_ZOOMIN, H_ZOOMOUT, H_CENTER, H_LIGHT, H_MAPSET, H_MAPBIG, H_KBLIGHT, H_OSK, H_KBCANCEL, H_KBSEND, H_PING, H_AUTO, H_DELPING, H_CARD,
   H_TOOL, H_THEME, H_SL_SPREAD, H_SL_JOIN, H_SL_KEEP, H_SL_SPOT, H_SL_POWER, H_STEP, H_APPLY, H_APPLYCUSTOM,
   H_NAME, H_REGION, H_HASH,
   H_SAVER, H_SL_BRIGHT, H_SL_SAVERT, H_SL_OFF, H_PREVIEW, H_TARGET, H_TARGETROW, H_FOUNDADD, H_RLOGIN, H_RGUEST, H_RPASS, H_SUGGEST, H_BALLMODE, H_TOUCHCAL, H_CLOCK, H_CLKSTEP, H_CLKSET, H_CLEARPINGS, H_CLEARGO, H_CANCEL,
@@ -144,6 +145,7 @@ private:
   int nodeRows(int16_t* kind, int16_t* idx);
   int nodeRowsAll(int16_t* kind, int16_t* idx);   // Nodes tab rows: kind 0 = heard node, 1 = saved repeater        // rows for the current Chats tab (conv or contact indexes)
   MMAction kbSubmit();
+  void kbCancel();
   void openKb(int mode);   // 0 thread, 1 pass, 2 cli
   MMFrameBuffer& g; MMModel& m; MMSettings& s;
   int scroll[SCR_N] = {0};
@@ -213,7 +215,7 @@ private:
   void drawSwitchFw();
   void drawAbout();
   void drawAddMenu();
-  void drawSetupMesh(); void drawSetupPhone(); void drawSetupSound(); void drawSetupBackup();
+  void drawSetupMesh(); void drawSetupPhone(); void drawSetupSound(); void drawSetupBackup(); void drawSetupKeys(); void drawTyping();
   void drawMsgInfo(const MMMsg& mm, int iy);
   void hopName(uint8_t b, char* out, int n);
   void openInfo(const uint8_t* key) { memcpy(infoKey, key, 6); screen = SCR_NODEINFO; scroll[SCR_NODEINFO] = 0; }

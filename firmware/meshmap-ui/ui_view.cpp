@@ -2248,15 +2248,6 @@ void MMView::drawDisplay() {
     dispSlider(H_SL_OFF, "Screen off after", b2, oi, MM_N_OFF, 157);
     if (s.saverKind) btn(H_PREVIEW, 0, 5, 182, W - 10, 24, "Preview", true, nullptr, F14B); else { rect(5, 182, W - 10, 24, SECOND, LINE, 6); txt(W / 2, 194, "Preview", F14B, DIM, 1); }
   }
-  if (hwNav) {   // T-Deck keyboard light (scroll down to it)
-    int y = PORTRAIT ? 296 : 216;
-    txt(6, y + 6, "Keyboard light", PORTRAIT ? F13B : F11B, TXT, 0);
-    y += 14;
-    static const char* const KL[3] = {"On", "Off", "When typing"}, * const KLP[3] = {"On", "Off", "Typing"};
-    const int gap = 4, bw = (W - 10 - 2 * gap) / 3;
-    for (int i = 0; i < 3; i++) btn(H_KBLIGHT, i, 5 + i * (bw + gap), y, i == 2 ? W - 10 - 2 * (bw + gap) : bw, 25, PORTRAIT ? KLP[i] : KL[i], s.kbLight == i, nullptr, F14B);
-    txt(6, y + 38, PORTRAIT ? "Typing: on with a key, off after 10 s." : "When typing: on with a key press, off after 10 s.", F11, DIM, 0, W - 12);
-  }
 }
 
 // ---------- controls (T-Deck) ----------
@@ -2846,12 +2837,14 @@ void MMView::openSetup() {
 // Settings: back, then the tabs in the header row
 void MMView::drawSetup() {
   icon("left", 5, 31, ACC); hit(H_BACK, 0, 0, 24, 26, 30);
-  { static const char* const T[5] = {"Radio", "Contacts", "Chat", "Phone", "Backup"};
+  { static const char* const T[6] = {"Radio", "Contacts", "Chat", "Phone", "Backup", "Keyboard"};
+    const int NT = hwNav ? 6 : 5;   // Keyboard: T-Deck only
+    if (setupTab >= NT) setupTab = 0;
     const int sx = 27, sw = W - 32, h = 26;
-    const int rows = PORTRAIT ? 2 : 1;   // portrait: 3 + 2 tabs, so the names fit
+    const int rows = (PORTRAIT || NT == 6) ? 2 : 1;   // two rows (3 + 3) when they wouldn't fit in one
     for (int r = 0; r < rows; r++) rect(sx, 27 + r * 28, sw, h, SECOND, LINE, 8);
-    for (int i = 0; i < 5; i++) {
-      const int r = PORTRAIT && i >= 3 ? 1 : 0, k = PORTRAIT ? (r ? i - 3 : i) : i, n = PORTRAIT ? (r ? 2 : 3) : 5, y0 = 27 + r * 28;
+    for (int i = 0; i < NT; i++) {
+      const int r = rows == 2 && i >= 3 ? 1 : 0, k = rows == 2 ? (r ? i - 3 : i) : i, n = rows == 2 ? (r ? NT - 3 : 3) : NT, y0 = 27 + r * 28;
       int a = sx + k * sw / n, b = sx + (k + 1) * sw / n; bool on = i == setupTab;
       if (on) rect(a + 1, y0 + 1, b - a - 2, h - 2, ACC, -1, 7);
       const AAFont* f = on ? F12B : F12; if (textW(T[i], f) > b - a - 4) f = on ? F11B : F11;
@@ -2862,8 +2855,9 @@ void MMView::drawSetup() {
   if (setupTab == 2) { drawSetupSound(); return; }   // Chat
   if (setupTab == 3) { drawSetupPhone(); return; }
   if (setupTab == 4) { drawSetupBackup(); return; }
+  if (setupTab == 5) { drawSetupKeys(); return; }
   const int x = 6, cw = W - 12;
-  int y = PORTRAIT ? 85 : 57;
+  int y = (PORTRAIT || hwNav) ? 85 : 57;
   char pw[32]; snprintf(pw, sizeof(pw), "%d (~%d dBm)", suPower, suPower + 12 > 30 ? 30 : suPower + 12);
   {
     const int lw = PORTRAIT ? 66 : 82, v = x + lw, vw = cw - lw;
@@ -2877,10 +2871,55 @@ void MMView::drawSetup() {
     int bw = (vw - 6) / 3;
     for (int i = 0; i < 3; i++) { char hb[12]; sprintf(hb, "%d byte%s", i + 1, i ? "s" : ""); btn(H_HASH, i + 1, v + i * (bw + 3), y, bw, 24, hb, suHash == i + 1, nullptr, F12B); }
   }
-  btn(H_APPLY, 0, x, TABY - 28, cw, 26, "Apply", true, nullptr, F16B);
+  btn(H_APPLY, 0, x, y + 30 > TABY - 28 ? y + 30 : TABY - 28, cw, 26, "Apply", true, nullptr, F16B);   // under the last row (the page scrolls)
+}
+void MMView::drawSetupKeys() {   // T-Deck keyboard: on-screen keys, light
+  const int x = 6, cw = W - 12; int y = (PORTRAIT || hwNav) ? 86 : 58;
+  txt(x, y + 6, "On-screen keyboard", F14B, TXT, 0); y += 15;
+  const int bw = (cw - 4) / 2;
+  btn(H_OSK, 0, x, y, bw, 26, "On", s.osk, nullptr, F14B);
+  btn(H_OSK, 1, x + bw + 4, y, cw - bw - 4, 26, "Keyboard only", !s.osk, nullptr, F14B); y += 30;
+  { char ln[3][64]; int nl = wrap(s.osk ? "Tap a text box: the on-screen keys come up. You can still type on the keyboard." : "Tap a text box, then type on the keyboard. Enter sends, Esc cancels.", cw, F11, ln, 3);
+    for (int k = 0; k < nl; k++) txt(x, y + 6 + k * 14, ln[k], F11, DIM, 0, cw); y += nl * 14 + 10; }
+  txt(x, y + 6, "Keyboard light", F14B, TXT, 0); y += 15;
+  static const char* const KL[3] = {"On", "Off", "When typing"}, * const KLP[3] = {"On", "Off", "Typing"};
+  const int gap = 4, w3 = (cw - 2 * gap) / 3;
+  for (int i = 0; i < 3; i++) btn(H_KBLIGHT, i, x + i * (w3 + gap), y, i == 2 ? cw - 2 * (w3 + gap) : w3, 26, PORTRAIT ? KLP[i] : KL[i], s.kbLight == i, nullptr, F14B);
+  y += 30;
+  txt(x, y + 6, PORTRAIT ? "Typing: on with a key, off after 10 s." : "When typing: on with a key press, off after 10 s.", F11, DIM, 0, cw); y += 16;
+  txt(x, y + 6, "Alt+B also turns it on or off.", F11, DIM, 0, cw);
+}
+// Typing without the on-screen keyboard: what you're typing, big, and Cancel / Send
+void MMView::drawTyping() {
+  const char* what = kbSearch || kbCSearch ? "Search" : kbName ? "Radio name" : kbPass ? "Password" : kbCli ? "Command" : kbChan ? "Join a channel" : kbAddKey ? "Their code" : kbAddName ? "Contact name" : kbScope ? "Region" : kbPin ? "Phone PIN" : nullptr;
+  char ttl[48];
+  if (what) snprintf(ttl, sizeof(ttl), "%s", what);
+  else if (thDM) { const char* n = "Message"; for (int i = 0; i < m.nContacts; i++) if (!memcmp(m.contacts[i].key, thKey, 6)) n = m.contacts[i].name; snprintf(ttl, sizeof(ttl), "To %s", n); }
+  else { const char* n = m.chanName(thCh); snprintf(ttl, sizeof(ttl), (n[0] == '#' || !strcmp(n, "Public")) ? "To %s" : "To #%s", n); }
+  g.fillRect(0, 0, W, TOP, CARD); g.drawFastHLine(0, TOP - 1, W, LINE);
+  icon("left", 5, 4, ACC); hit(H_KBCANCEL, 0, 0, 0, 30, TOP);
+  txt(28, TOP / 2, ttl, F14B, TXT, 0, W - 80);
+  const int maxLen = (kbSearch || kbCSearch) ? 22 : (kbName || kbChan || kbPass || kbAddName || kbScope || kbPin) ? 30 : kbCli ? 38 : 120;
+  char cnt[12]; sprintf(cnt, "%d left", maxLen - kbLen); txt(W - 8, TOP / 2, cnt, F11, kbLen > maxLen - 10 ? ORANGE : DIM, 2);
+  // the text box
+  const int bx = 5, by = TOP + 6, bw = W - 10, bh = H - TOP - 6 - 44;
+  rect(bx, by, bw, bh, CARD, ACC, 8);
+  char shown[MM_TEXT_LEN];
+  if (kbPass) { int k = 0; for (; k < kbLen && k < MM_TEXT_LEN - 1; k++) shown[k] = '*'; shown[k] = 0; } else strcpy(shown, kb);
+  char lines[8][64]; int n = kbLen ? wrap(shown, bw - 20, F16, lines, 8) : 0;
+  const int lh = 20, maxLines = (bh - 14) / lh; int first = n > maxLines ? n - maxLines : 0;
+  for (int k = first; k < n; k++) txt(bx + 10, by + 16 + (k - first) * lh, lines[k], F16, TXT, 0, bw - 20);
+  int cl = n ? n - 1 - first : 0, cx = bx + 10 + (n ? textW(lines[n - 1], F16) + 1 : 0);
+  if ((m.nowMs / 500) % 2 == 0) g.fillRect(cx, by + 7 + cl * lh, 2, 18, ACC);   // blinking cursor
+  if (!kbLen) txt(bx + 16, by + 16, "Type on the keyboard", F16, DIM, 0, bw - 26);
+  // bottom: hint and buttons
+  const int yb = H - 38, w2 = (W - 14) / 2;
+  btn(H_KBCANCEL, 0, 5, yb, w2, 32, "Cancel", false, nullptr, F16B);
+  const char* go = kbName ? "Save" : kbChan ? "Join" : kbPass ? "Log in" : (kbSearch || kbCSearch) ? "Search" : (kbScope || kbPin || kbAddName) ? "Save" : kbAddKey ? "Next" : "Send";
+  btn(H_KBSEND, 0, 9 + w2, yb, W - 14 - w2, 32, go, true, nullptr, F16B, kbLen || kbScope || kbPin || kbCSearch ? -1 : DIM);
 }
 void MMView::drawSetupMesh() {
-  const int x = 6, cw = W - 12; int y = PORTRAIT ? 86 : 58;
+  const int x = 6, cw = W - 12; int y = (PORTRAIT || hwNav) ? 86 : 58;
   txt(x, y + 6, "Auto-add new contacts", F14B, TXT, 0);
   txt(x + cw, y + 6, m.autoAdd ? "" : "Off: add by hand", F11, DIM, 2); y += 15;
   static const char* const K[4] = {"People", "Repeaters", "Rooms", "Sensors"};
@@ -2892,7 +2931,7 @@ void MMView::drawSetupMesh() {
   { int tx = x + cw - 40; rect(tx, y + 3, 40, 20, m.advLoc ? ACC : SECOND, LINE, 10); g.fillCircle(m.advLoc ? tx + 30 : tx + 10, y + 13, 7, m.advLoc ? CARD : DIM); hit(H_ADVLOC, 0, x, y, cw, 28); }
 }
 void MMView::drawSetupPhone() {
-  const int x = 6, cw = W - 12; int y = PORTRAIT ? 88 : 60;
+  const int x = 6, cw = W - 12; int y = (PORTRAIT || hwNav) ? 88 : 60;
   txt(x, y + 6, "Bluetooth pairing PIN", F14B, TXT, 0); y += 16;
   const int a = (cw - 4) / 2;
   btn(H_PINMODE, 0, x, y, a, 26, "New each restart", !m.pinFixed, nullptr, F12B);
@@ -2908,7 +2947,7 @@ void MMView::drawSetupPhone() {
     for (int k = 0; k < nl; k++) txt(x, y + 6 + k * 14, ln[k], F11, DIM, 0, cw); }
 }
 void MMView::drawSetupSound() {   // the Chat tab: message sound, and where your messages flood
-  const int x = 6, cw = W - 12; int y = PORTRAIT ? 86 : 58;
+  const int x = 6, cw = W - 12; int y = (PORTRAIT || hwNav) ? 86 : 58;
   txt(x, y + 6, PORTRAIT ? "Message sound" : "New message sound", F14B, TXT, 0, cw - 106);
   txt(x, y + 21, m.alertOn ? (PORTRAIT ? "A short chime" : "A short chime for new messages") : "Silent", F11, DIM, 0, cw - 106);
   btn(H_ALERTTEST, 0, x + cw - 102, y + 2, 54, 24, "Play", false, nullptr, F12B, m.alertOn ? -1 : DIM);
@@ -2922,7 +2961,7 @@ void MMView::drawSetupSound() {   // the Chat tab: message sound, and where your
   if (PORTRAIT) { char ln[2][64]; int nl = wrap("Regions only work if your repeaters are set up for them. Ask your local mesh first.", cw, F11, ln, 2); for (int k = 0; k < nl; k++) txt(x, y + 44 + k * 13, ln[k], F11, DIM, 0, cw); }
 }
 void MMView::drawSetupBackup() {
-  const int x = 6, cw = W - 12; int y = PORTRAIT ? 86 : 58;
+  const int x = 6, cw = W - 12; int y = (PORTRAIT || hwNav) ? 86 : 58;
   txt(x, y + 6, "Your radio's identity (key)", F14B, TXT, 0); y += 16;
   { char ln[4][64]; int nl = wrap("It's who you are on the mesh. Save it before a full install, then restore it so friends don't have to re-add you.", cw, F11, ln, 4);
     for (int k = 0; k < nl; k++) { txt(x, y + 6, ln[k], F11, DIM, 0, cw); y += 13; } y += 7; }
@@ -2966,6 +3005,7 @@ const char* MMView::keyAt(int x, int y, int& kx, int& kw, int& row) {
 }
 
 void MMView::drawKeyboard() {
+  if (hwNav && !s.osk) { drawTyping(); return; }
   g.fillRect(0, 0, W, KB_TOP, BAR);
   g.fillRoundRect(4, 4, W - 8, KB_TOP - 8, 10, CARD);
   int maxLines = (KB_TOP - 16) / 18; if (maxLines < 1) maxLines = 1;
@@ -3197,6 +3237,7 @@ void MMView::openKb(int mode) { openKeyboard(mode == 1 ? KB_PASS : mode == 2 ? K
 
 static int kbLimit(bool search, bool small, bool cli) { return search ? 22 : small ? 30 : cli ? 38 : 120; }   // add-by-code uses the 120 limit (a 64-letter key, maybe with spaces)
 
+void MMView::kbCancel() { screen = kbCSearch ? SCR_NODES : (kbScope || kbPin) ? SCR_SETUP : (kbAddKey || kbAddName) ? SCR_ADDMENU : kbSearch ? SCR_CHATS : kbName ? SCR_SETUP : kbChan ? SCR_NEWCHAT : (kbPass || kbCli) ? SCR_REPEATER : SCR_THREAD; kbName = kbChan = kbPass = kbCli = kbSearch = kbRoom = kbCSearch = kbScope = kbPin = kbAddKey = kbAddName = false; kb[0] = 0; kbLen = 0; }
 MMAction MMView::key(char c) {
   MMAction a;
   if (screen == SCR_CAL) return a;
@@ -3243,7 +3284,7 @@ MMAction MMView::key(char c) {
   }
   if (c == '\r' || c == '\n') return kbSubmit();
   if (c == '\b') { if (kbLen) kb[--kbLen] = 0; return a; }
-  if (c == 27) { screen = kbCSearch ? SCR_NODES : (kbScope || kbPin) ? SCR_SETUP : (kbAddKey || kbAddName) ? SCR_ADDMENU : kbSearch ? SCR_CHATS : kbName ? SCR_SETUP : kbChan ? SCR_NEWCHAT : (kbPass || kbCli) ? SCR_REPEATER : SCR_THREAD; kbName = kbChan = kbPass = kbCli = kbSearch = kbRoom = kbCSearch = kbScope = kbPin = kbAddKey = kbAddName = false; kb[0] = 0; kbLen = 0; return a; }
+  if (c == 27) { kbCancel(); return a; }
   if (!printable) return a;
   if (kbLen < kbLimit(kbSearch || kbCSearch, kbName || kbChan || kbPass || kbRoom || kbAddName || kbScope || kbPin, kbCli)) { kb[kbLen++] = c; kb[kbLen] = 0; }
   return a;
@@ -3358,12 +3399,12 @@ MMAction MMView::ballClick() {
 MMAction MMView::tap(int x, int y) {
   MMAction a;
   if (screen == SCR_CAL) return a;
-  if (screen == SCR_KEYBOARD) {
+  if (screen == SCR_KEYBOARD && !(hwNav && !s.osk)) {
     int kx, kw, row;
     const char* k = keyAt(x, y, kx, kw, row);
     pressX = x; pressY = y; pressMs = m.nowMs;
     if (!k) return a;
-    if (!strcmp(k, "CANCEL")) { screen = kbCSearch ? SCR_NODES : (kbScope || kbPin) ? SCR_SETUP : (kbAddKey || kbAddName) ? SCR_ADDMENU : kbSearch ? SCR_CHATS : kbName ? SCR_SETUP : kbChan ? SCR_NEWCHAT : (kbPass || kbCli) ? SCR_REPEATER : SCR_THREAD; kbName = kbChan = kbPass = kbCli = kbSearch = kbRoom = kbCSearch = kbScope = kbPin = kbAddKey = kbAddName = false; kb[0] = 0; kbLen = 0; return a; }
+    if (!strcmp(k, "CANCEL")) { kbCancel(); return a; }
     if (!strcmp(k, "SEND")) return kbSubmit();
     if (!strcmp(k, "DEL")) { if (kbLen) kb[--kbLen] = 0; if (!kbLen) shift = true; return a; }
     if (!strcmp(k, "SHIFT")) { shift = !shift; return a; }
@@ -3569,6 +3610,9 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
     case H_THEME: a.type = ACT_THEME; a.ch = arg; break;
     case H_SAVER: s.saverKind = arg; a.type = ACT_SAVE_SETTINGS; break;
     case H_KBLIGHT: s.kbLight = arg; a.type = ACT_SAVE_SETTINGS; break;
+    case H_OSK: s.osk = arg == 0; a.type = ACT_SAVE_SETTINGS; break;
+    case H_KBCANCEL: kbCancel(); break;
+    case H_KBSEND: if (kbLen || kbScope || kbPin || kbCSearch) a = kbSubmit(); break;
     case H_SL_BRIGHT: { int i = slideIdx((s.bright - 20) / 5, 17); s.bright = 20 + i * 5; a.type = ACT_BRIGHTNESS; break; }
     case H_SL_SAVERT: s.saverIdx = slideIdx(s.saverIdx, MM_N_SAVER); a.type = ACT_SAVE_SETTINGS; break;
     case H_SL_OFF: { int i = 0; for (int k = 0; k < MM_N_OFF; k++) if (MM_OFF_S[k] == s.sleepS) i = k; if (!s.sleepS) i = MM_N_OFF - 1;
