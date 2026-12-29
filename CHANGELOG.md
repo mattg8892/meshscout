@@ -6,7 +6,8 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
-**T-Deck v1.11** (V4 unchanged)
+**T-Deck v1.12 · V4 v1.12**
+- Fix: contacts past the first 120 didn't show up (in Contacts, Rooms, and names in DMs showed as "Direct"). The screen now lists all 350 the radio can hold.
 - **Settings → Keyboard:** turn the **on-screen keyboard** off to type only on the real keyboard. Tapping a text box then opens a big typing view (Enter sends, Esc cancels).
 - The **keyboard light** moved here from Display.
 

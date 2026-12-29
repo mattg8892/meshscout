@@ -62,7 +62,7 @@ struct MMWhere {
   uint32_t nextAsk; bool asking, noAnswer, noShare;
   int32_t trail[MM_TRAIL][2]; uint8_t nTrail, trailHead;
 };
-#define MM_MAX_CONTACTS 120
+#define MM_MAX_CONTACTS 350   // same as the radio's own contact list (MAX_CONTACTS), so every contact shows up
 
 #define MM_MAX_PINGS  200
 #define MM_MAX_TRACK  240
