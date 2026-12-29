@@ -472,6 +472,7 @@ void UITask::sync() {
   }
   m.clockOk = the_mesh ? (the_mesh->getRTCClock()->getCurrentTime() > CLOCK_VALID && _clockSure) : true;
   m.nowEpoch = the_mesh ? the_mesh->getRTCClock()->getCurrentTime() : 0;
+  { static uint32_t lastMin = 0; if (m.nowEpoch / 60 != lastMin) { lastMin = m.nowEpoch / 60; _dirty = true; } }   // top-bar clock ticks over
   bool ph = _interfaceManager ? hasConnection() : false;
   if (ph != m.phone) { m.phone = ph; _dirty = true; }
   // channels on the radio

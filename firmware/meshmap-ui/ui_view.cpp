@@ -567,7 +567,10 @@ void MMView::drawStatus() {
   rect(x - 35, 4, 35, 16, SECOND, -1, 8);
   txt(x - 17, 12, ph, F11B, m.phone ? GREEN : DIM, 1);
   x -= 35 + 5;
-  if (!m.clockOk) {   // unset clock: adverts look years old to other radios
+  if (m.clockOk) {    // the time, next to the battery
+    char c[12]; clockStr(c, nullptr);
+    if (c[0] != '-') { txt(x, 12, c, F12B, TXT, 2); x -= textW(c, F12B) + 7; }
+  } else {   // unset clock: adverts look years old to other radios
     int cw = textW("clock?", F11B) + 10;
     rect(x - cw, 4, cw, 16, SECOND, -1, 8); txt(x - cw / 2, 12, "clock?", F11B, ORANGE, 1);
     if (screen != SCR_CLOCK) hit(H_CLOCK, 0, x - cw - 4, 0, cw + 8, 24, false);   // tap: set the clock

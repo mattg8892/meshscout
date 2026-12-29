@@ -15,6 +15,8 @@ Every screen, what it does and how to get around. Works on the **T-Deck** and **
 | **Backspace** on the keyboard (with nothing typed) | Go back |
 | **‹** at the top left | Go back. A chat always goes back to the chat list; a contact page opened from a chat goes back to that chat. |
 
+The bar along the top shows your radio's name, the time, **app** (green when the phone app is connected) and the battery. If the clock isn't set you'll see an orange **clock?** instead of the time; tap it to set the clock.
+
 The bar along the bottom: **Home · Chat · Map · Contacts · Tools**. The red number on Chat is your total unread messages.
 
 **⚙ on each page** opens that page's settings: Home → Display, Chat → Chat settings, Contacts → Contacts settings, Map → map settings. **Tools → Settings** has all of them. Every page scrolls: if something looks cut off, drag up.
