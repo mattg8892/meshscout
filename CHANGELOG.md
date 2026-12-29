@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-28
 
+**T-Deck v1.9 · V4 v1.9**
+- Fix: the repeater **Neighbors** list (and the ping target list) now scrolls when you drag it.
+
 **T-Deck v1.8 · V4 v1.8**
 - **Big map:** a button in the map's bottom-left corner makes the map fill the screen (Ping and Auto float in the corner). Back / Esc or the button again to leave.
 - Smaller GPS and ping-result labels on the map.

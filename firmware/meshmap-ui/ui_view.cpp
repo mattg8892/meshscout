@@ -3015,7 +3015,7 @@ void MMView::drag(int dy, int dx) {
     return;
   }
   if (screen == SCR_THREAD) scroll[SCR_THREAD] += dy;          // drag down = older
-  else if (screen == SCR_CHATS || screen == SCR_NODES || screen == SCR_CONTACTS) scroll[screen] -= dy;
+  else if (screen == SCR_CHATS || screen == SCR_NODES || screen == SCR_CONTACTS || screen == SCR_REPEATER || screen == SCR_PINGTARGET) scroll[screen] -= dy;   // any screen with a scrolling list
 }
 
 // Remember where you've been: arriving somewhere already in the history steps back to it; otherwise the
