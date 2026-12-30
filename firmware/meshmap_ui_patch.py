@@ -31,6 +31,7 @@ build_flags =
   ${heltec_v4_tft.build_flags}
   -I src/helpers/ui/meshmap
   -D MESHMAP_UI=1
+  -D ARDUINO_LOOP_STACK_SIZE=16384
   -D MESHMAP_RANDOM_PIN=0
   -D DISPLAY_CLASS=MeshMapTFT
   -D MAX_CONTACTS=350
@@ -72,6 +73,7 @@ build_flags =
   ${LilyGo_TDeck.build_flags}
   -I src/helpers/ui/meshmap
   -D MESHMAP_UI=1
+  -D ARDUINO_LOOP_STACK_SIZE=16384
   -D MESHMAP_TDECK=1
   -D PIN_BOARD_SDA=18
   -D PIN_BOARD_SCL=8

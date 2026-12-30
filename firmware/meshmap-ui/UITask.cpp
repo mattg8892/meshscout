@@ -165,6 +165,16 @@ static void cleanText(char* dst, int cap, const char* src, int len = -1) {
   if (!j && any && cap > 8) strcpy(dst, "(emoji)");
 }
 
+// Debug: a message that comes in with nothing readable shows its first raw bytes instead of a
+// blank bubble, so we can see what the radio actually got.
+static void blankDebug(char* dst, int cap, const char* raw) {
+  if (dst[0]) return;
+  const uint8_t* b = (const uint8_t*)raw;
+  int n = snprintf(dst, cap, "(blank, %d bytes:", (int)strlen(raw));
+  for (int i = 0; i < 10 && n < cap - 4; i++) n += snprintf(dst + n, cap - n, " %02X", b[i]);
+  if (n < cap - 2) snprintf(dst + n, cap - n, ")");
+}
+
 static void loadSettings2();
 static uint8_t g_addDefaulted = 0;   // contacts default to "add manually" once, on the first start of this firmware
 void UITask::loadSettings() {
@@ -375,10 +385,10 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
   setCpuFrequencyMhz(240);   // the stock V4 build runs at 80 MHz: far too slow for a touch UI
   if (_view) {
     // the screen draws on the other core; if there isn't room for that task, draw here instead
-    if (xTaskCreatePinnedToCore(renderTask, "mmui", 12288, this, 1, &_renderTaskH, 0) != pdPASS) {
-      _renderTaskH = nullptr;
-      xTaskCreatePinnedToCore(renderTask, "mmui", 8192, this, 1, &_renderTaskH, 0);
-    }
+    // a roomy stack: running out silently overwrites the radio's memory (blank, "?" messages)
+    const uint32_t stacks[3] = {20480, 16384, 12288};
+    for (int k = 0; k < 3 && !_renderTaskH; k++)
+      if (xTaskCreatePinnedToCore(renderTask, "mmui", stacks[k], this, 1, &_renderTaskH, 0) != pdPASS) _renderTaskH = nullptr;
     if (!_renderTaskH) bootStep("No room for screen task: drawing inline");
   }
 }
@@ -1372,6 +1382,7 @@ void UITask::onMessageRecv(mesh::Packet* pkt, const ContactInfo& from, uint8_t t
   }
   _haveAuthor = false;
   cleanText(m.text, sizeof(m.text), text);
+  blankDebug(m.text, sizeof(m.text), text);
   m.ms = millis();
   { int32_t la, lo; if (txt_type == TXT_TYPE_PLAIN && mmParseLoc(m.text, la, lo)) { g_model.nowMs = m.ms; g_model.setWhere(from.id.pub_key, m.from, la, lo, 1); } }   // they sent their location: show them on the map
   { uint32_t now = the_mesh->getRTCClock()->getCurrentTime();     // our own clock: the sender's may be off
@@ -1392,9 +1403,11 @@ void UITask::onChannelMessageRecv(mesh::Packet* pkt, ChannelDetails& channel_det
   if (sep && sep - text < 31) {
     cleanText(m.from, sizeof(m.from), text, sep - text);
     cleanText(m.text, sizeof(m.text), sep + 2);
+    blankDebug(m.text, sizeof(m.text), text);
   } else {
     strcpy(m.from, "?");
     cleanText(m.text, sizeof(m.text), text);
+    blankDebug(m.text, sizeof(m.text), text);
   }
   m.ms = millis();
   { uint32_t now = the_mesh->getRTCClock()->getCurrentTime();     // stamp it, or a restart reuses an old slot's time
@@ -2155,6 +2168,8 @@ void UITask::loop() {
   stageUI("battery");
   if (now >= _nextBatt) {
     _nextBatt = now + 10000;
+    snprintf(m.dbg, sizeof(m.dbg), "heap %uk, ui stack %u, loop stack %u", (unsigned)(ESP.getFreeHeap() / 1024),
+             _renderTaskH ? (unsigned)uxTaskGetStackHighWaterMark(_renderTaskH) : 0, (unsigned)uxTaskGetStackHighWaterMark(NULL));
     g_model.battMv = getBattMilliVolts();
 #ifdef AUTO_SHUTDOWN_MILLIVOLTS
     // Only after 2 minutes, and 3 low readings in a row: a missing battery on USB, or

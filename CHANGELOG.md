@@ -4,6 +4,13 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 **Updating?** If your radio already runs Meshscout, use the **UPDATE-only** file (no erase). See [Flashing](docs/flashing.md).
 
+## 2026-12-30
+
+**T-Deck v1.21 · V4 v1.21** (fix attempt, being tested)
+- Messages arriving blank, or with "?" as the sender. Likely cause: the screen's drawing task ran short of memory and overwrote the radio's copy of the message. Its memory is now larger, a big list no longer uses that memory, and the radio's main loop gets more too.
+- If a message still arrives with nothing readable, its bubble shows the first raw bytes instead of being blank.
+- Tools → About shows a Memory line (free memory and how close each task gets to running out).
+
 ## 2026-12-29
 
 **T-Deck v1.20 · V4 v1.20**

@@ -1754,7 +1754,7 @@ void MMView::drawNewChat() {
 void MMView::drawContacts() {
   title("Message a contact", 26);
   const int x = 5, cw = W - 10, y0 = 54, rh = 36;
-  int n = 0, idx[MM_MAX_CONTACTS];
+  static int idx[MM_MAX_CONTACTS]; int n = 0;   // static: 1.4 KB is too much for the screen task's stack
   for (int i = 0; i < m.nContacts; i++) if (m.contacts[i].type == 1 || m.contacts[i].type == 3) idx[n++] = i;
   int sc = listBegin(SCR_CONTACTS, y0, TABY - 2, n * rh);
   for (int k = 0; k < n; k++) {
@@ -2361,6 +2361,7 @@ void MMView::drawAbout() {
   txt(x, y, "Maps", F11B, DIM, 0); txt(x + lc, y, "(c) OpenStreetMap contributors", F11, TXT, 0, cw - lc); y += lh;
   txt(x, y, "License", F11B, DIM, 0); txt(x + lc, y, "GPL-3.0, free and open source", F11, TXT, 0, cw - lc); y += lh;
   txt(x, y, "Code", F11B, DIM, 0); txt(x + lc, y, PORTRAIT ? "mattg8892/meshscout on GitHub" : "github.com/mattg8892/meshscout", F11, ACC, 0, cw - lc);
+  if (m.dbg[0]) { y += lh; txt(x, y, "Memory", F11B, DIM, 0); txt(x + lc, y, m.dbg, F11, DIM, 0, cw - lc); }
 }
 
 // ---------- rotate: pick which way up ----------
@@ -3502,7 +3503,7 @@ MMAction MMView::act(const Tgt& t, int x, int y) {
         else if (arg == 1) { scroll[SCR_CONTACTS] = 0; screen = SCR_CONTACTS; }
         else if (arg == 2 && !m.hasPublic) { a.type = ACT_ADD_PUBLIC; screen = SCR_CHATS; }
       } else if (screen == SCR_CONTACTS) {
-        int n = 0, idx[MM_MAX_CONTACTS];
+        static int idx[MM_MAX_CONTACTS]; int n = 0;
         for (int i = 0; i < m.nContacts; i++) if (m.contacts[i].type == 1 || m.contacts[i].type == 3) idx[n++] = i;
         if (arg < n) { openConv(true, -1, m.contacts[idx[arg]].key); if (m.contacts[idx[arg]].type == 3) { a.type = ACT_ROOM_OPEN; memcpy(a.key, thKey, 6); } }
       }

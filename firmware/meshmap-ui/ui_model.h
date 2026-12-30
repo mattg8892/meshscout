@@ -120,6 +120,7 @@ struct MMModel {
   bool sdOk = false; char keySaved[24] = "";   // SD card present; when the key was last saved there
   bool dualBoot = false;
   char version[24] = "";
+  char dbg[64] = "";            // About page: memory numbers, to chase crashes and corruption
   uint32_t nowMs = 0;
 
   MMPkt pkts[MM_MAX_PKTS]; int nPkts = 0, pktHead = 0;   // ring
