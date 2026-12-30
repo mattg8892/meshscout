@@ -386,7 +386,7 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
   if (_view) {
     // the screen draws on the other core; if there isn't room for that task, draw here instead
     // a roomy stack: running out silently overwrites the radio's memory (blank, "?" messages)
-    const uint32_t stacks[3] = {20480, 16384, 12288};
+    const uint32_t stacks[3] = {16384, 12288, 8192};
     for (int k = 0; k < 3 && !_renderTaskH; k++)
       if (xTaskCreatePinnedToCore(renderTask, "mmui", stacks[k], this, 1, &_renderTaskH, 0) != pdPASS) _renderTaskH = nullptr;
     if (!_renderTaskH) bootStep("No room for screen task: drawing inline");

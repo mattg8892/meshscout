@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-30
 
+**T-Deck v1.22 · V4 v1.22**
+- Fixed: v1.21 got stuck restarting at "Starting radio". The bigger main-loop memory left too little for the radio and Bluetooth to start, so that change is undone. Don't use v1.21.
+
 **T-Deck v1.21 · V4 v1.21** (fix attempt, being tested)
 - Messages arriving blank, or with "?" as the sender. Likely cause: the screen's drawing task ran short of memory and overwrote the radio's copy of the message. Its memory is now larger, a big list no longer uses that memory, and the radio's main loop gets more too.
 - If a message still arrives with nothing readable, its bubble shows the first raw bytes instead of being blank.
