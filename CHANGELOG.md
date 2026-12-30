@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-30
 
+**T-Deck v1.24 · V4 v1.24**
+- Fixed: blank bubbles with "?" as the sender. The raw-bytes view showed these are messages with no text at all (0 bytes) that someone on the mesh is sending. They're now ignored instead of shown.
+
 **T-Deck v1.23 · V4 v1.23**
 - Fixed: v1.22 got stuck restarting at "Starting Bluetooth". The T-Deck has very little main memory free while Bluetooth starts, so the screen's memory is back to its v1.20 size, and the big contact lists now live in the extra (PSRAM) memory. Don't use v1.21 or v1.22.
 - Keeps the raw-bytes view for blank messages and the Memory line on About.

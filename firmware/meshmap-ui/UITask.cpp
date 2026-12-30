@@ -1369,6 +1369,7 @@ void UITask::retryTick(uint32_t now) {
 
 void UITask::onMessageRecv(mesh::Packet* pkt, const ContactInfo& from, uint8_t txt_type, uint32_t sender_timestamp, const char* text) {
   if (!(txt_type == TXT_TYPE_PLAIN || txt_type == TXT_TYPE_SIGNED_PLAIN)) return;
+  if (!text || !text[0]) { _haveAuthor = false; return; }   // an empty message: nothing to show (these were the blank bubbles)
   MMMsg& m = g_model.addMsg();
   m.ch = -1;
   memcpy(m.key, from.id.pub_key, 6);
@@ -1395,6 +1396,7 @@ void UITask::onMessageRecv(mesh::Packet* pkt, const ContactInfo& from, uint8_t t
 }
 
 void UITask::onChannelMessageRecv(mesh::Packet* pkt, ChannelDetails& channel_details, const char* text) {
+  if (!text || !text[0]) return;   // empty channel messages (all zero bytes): the blank "?" bubbles. Not shown.
   MMMsg& m = g_model.addMsg();
   m.ch = the_mesh ? the_mesh->findChannelIdx(channel_details.channel) : 0;
   // channel text is "sender: message"
