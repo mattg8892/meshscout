@@ -385,9 +385,8 @@ void UITask::begin(DisplayDriver* display, SensorManager* sensors, NodePrefs* no
   setCpuFrequencyMhz(240);   // the stock V4 build runs at 80 MHz: far too slow for a touch UI
   if (_view) {
     // the screen draws on the other core; if there isn't room for that task, draw here instead
-    // a roomy stack: running out silently overwrites the radio's memory (blank, "?" messages)
-    const uint32_t stacks[3] = {16384, 12288, 8192};
-    for (int k = 0; k < 3 && !_renderTaskH; k++)
+    const uint32_t stacks[2] = {12288, 8192};   // as v1.20: memory is tight while Bluetooth starts
+    for (int k = 0; k < 2 && !_renderTaskH; k++)
       if (xTaskCreatePinnedToCore(renderTask, "mmui", stacks[k], this, 1, &_renderTaskH, 0) != pdPASS) _renderTaskH = nullptr;
     if (!_renderTaskH) bootStep("No room for screen task: drawing inline");
   }
