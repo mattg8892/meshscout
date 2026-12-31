@@ -1370,6 +1370,11 @@ void UITask::retryTick(uint32_t now) {
 void UITask::onMessageRecv(mesh::Packet* pkt, const ContactInfo& from, uint8_t txt_type, uint32_t sender_timestamp, const char* text) {
   if (!(txt_type == TXT_TYPE_PLAIN || txt_type == TXT_TYPE_SIGNED_PLAIN)) return;
   if (!text || !text[0]) { _haveAuthor = false; return; }   // an empty message: nothing to show (these were the blank bubbles)
+  {   // a resend of a message we already have (its ACK got lost, so the sender tried again): same sender, same timestamp
+    static struct { uint8_t key[4]; uint32_t ts; } seen[24]; static uint8_t seenN = 0;
+    for (int i = 0; i < 24; i++) if (seen[i].ts == sender_timestamp && !memcmp(seen[i].key, from.id.pub_key, 4)) { _haveAuthor = false; return; }
+    memcpy(seen[seenN].key, from.id.pub_key, 4); seen[seenN].ts = sender_timestamp; seenN = (seenN + 1) % 24;
+  }
   MMMsg& m = g_model.addMsg();
   m.ch = -1;
   memcpy(m.key, from.id.pub_key, 6);

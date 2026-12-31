@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-30
 
+**T-Deck v1.25 · V4 v1.25**
+- A direct message or room post that arrives more than once now shows once. Repeats happen when the sender resent it because its "delivered" confirmation got lost on a weak link. The sender still gets "delivered" as soon as one confirmation gets back. (The phone app already did this.)
+
 **T-Deck v1.24 · V4 v1.24**
 - Fixed: blank bubbles with "?" as the sender. The raw-bytes view showed these are messages with no text at all (0 bytes) that someone on the mesh is sending. They're now ignored instead of shown.
 
