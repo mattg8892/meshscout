@@ -108,7 +108,7 @@ Open the repeater → **Log in** with its admin password:
 | Advert here / Advert flood | Announce yourself nearby / across the mesh |
 | Display | Brightness and screensaver |
 | My contact | Your QR code |
-| Controls / Touch | Trackball style / calibrate the touch screen |
+| Controls / Touch | Trackball style. To recalibrate the touch screen: **Tools → Controls → Touch screen setup** (button at the bottom) |
 | Meshtastic | Restart into Meshtastic (dual-boot radios; asks first) |
 | **Settings** | Five tabs: **Radio** (name, preset, power, path hash size) · **Contacts** (auto-add by type, location in your adverts) · **Chat** (message sound and volume, region / flood scope) · **Phone** (pairing PIN: new each restart, or fixed) · **Backup** (save / restore your key on the SD card) · **Keyboard** (on-screen keyboard on, or keyboard only; keyboard light: On / Off / When typing) |
 | Rotate | Pick which way up the screen is |

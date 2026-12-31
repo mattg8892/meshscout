@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-30
 
+**T-Deck v1.27 · V4 v1.27**
+- Fixed: the back arrow sometimes opened a message's path instead of going back. A message (or a chat, contact or node row) scrolled up under the top bar still caught taps there. Now a row only responds where you can actually see it. This also covers the DMs, Channels, Rooms, Contacts and Nodes lists.
+
 **T-Deck v1.26 · V4 v1.26**
 - Fixed: direct message chats disappearing from the DM list. The radio keeps the last 64 messages, and a busy channel was pushing DMs out. Now the oldest channel message makes room first, so your DMs stay.
 

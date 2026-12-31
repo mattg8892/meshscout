@@ -298,6 +298,10 @@ void MMView::hit(uint8_t id, int16_t arg, int x, int y, int w, int h, bool focus
     if (y < g.py0) { h -= g.py0 - y; y = g.py0; }
     if (y + h > g.py1) h = g.py1 - y;
     if (h <= 2) return;
+  } else {   // a clipped list (messages, chats, contacts...): only the part you can see, so a row scrolled under the header never covers back
+    if (y < g.cy0) { h -= g.cy0 - y; y = g.cy0; }
+    if (y + h > g.cy1) h = g.cy1 - y;
+    if (h <= 2) return;
   }
   tgts[nTgt++] = {(int16_t)x, (int16_t)y, (int16_t)w, (int16_t)h, seg, focusable, id, arg};
 }
