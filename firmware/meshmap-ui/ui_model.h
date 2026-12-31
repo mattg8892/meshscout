@@ -208,9 +208,23 @@ struct MMModel {
     pkts[pktHead] = p; pktHead = (pktHead + 1) % MM_MAX_PKTS;
     if (nPkts < MM_MAX_PKTS) nPkts++;
   }
+  // When full, the oldest channel message makes room, so a busy channel can't push your direct
+  // messages out (they used to vanish from the DM list). Only if every slot is a DM does the oldest DM go.
+  void revMsgs(int a, int b) { MMMsg t; while (a < b) { t = msgs[a]; msgs[a] = msgs[b]; msgs[b] = t; a++; b--; } }
   MMMsg& addMsg() {
-    MMMsg& m = msgs[msgHead]; msgHead = (msgHead + 1) % MM_MAX_MSGS;
-    if (nMsgs < MM_MAX_MSGS) nMsgs++;
+    if (nMsgs < MM_MAX_MSGS) {
+      MMMsg& m = msgs[msgHead]; msgHead = (msgHead + 1) % MM_MAX_MSGS; nMsgs++;
+      memset(&m, 0, sizeof(m));
+      return m;
+    }
+    if (msgHead) {   // full: put the oldest at [0] and the newest at [MAX-1]
+      // rotate in place (three reversals), so no second copy of the list is needed
+      revMsgs(0, msgHead - 1); revMsgs(msgHead, MM_MAX_MSGS - 1); revMsgs(0, MM_MAX_MSGS - 1); msgHead = 0;
+    }
+    int drop = 0;
+    for (int i = 0; i < MM_MAX_MSGS; i++) if (msgs[i].ch >= 0) { drop = i; break; }
+    memmove(&msgs[drop], &msgs[drop + 1], sizeof(MMMsg) * (MM_MAX_MSGS - 1 - drop));
+    MMMsg& m = msgs[MM_MAX_MSGS - 1];
     memset(&m, 0, sizeof(m));
     return m;
   }

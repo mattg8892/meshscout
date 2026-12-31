@@ -6,6 +6,9 @@ Newest first. Versions match the file names on the [Releases page](../../release
 
 ## 2026-12-30
 
+**T-Deck v1.26 · V4 v1.26**
+- Fixed: direct message chats disappearing from the DM list. The radio keeps the last 64 messages, and a busy channel was pushing DMs out. Now the oldest channel message makes room first, so your DMs stay.
+
 **T-Deck v1.25 · V4 v1.25**
 - A direct message or room post that arrives more than once now shows once. Repeats happen when the sender resent it because its "delivered" confirmation got lost on a weak link. The sender still gets "delivered" as soon as one confirmation gets back. (The phone app already did this.)
 
